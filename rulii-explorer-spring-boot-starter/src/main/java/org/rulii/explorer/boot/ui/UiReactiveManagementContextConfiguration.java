@@ -53,7 +53,7 @@ public class UiReactiveManagementContextConfiguration implements WebFluxConfigur
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler(page.assetPattern())
                 .addResourceLocations(UiPage.ASSET_LOCATION)
-                .setCacheControl(UiMvcConfiguration.ASSET_CACHE);
+                .setCacheControl(UiAssets.CACHE);
     }
 
     @Bean

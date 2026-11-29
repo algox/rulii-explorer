@@ -100,4 +100,61 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <plugins>
+            <!-- An application has one web stack; the test classpath has both. Two tests therefore run in
+                 executions of their own, each with one stack taken off the classpath: a WebFlux class that
+                 reaches for a Spring MVC one (or the reverse) fails there and nowhere else. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/WebFluxOnlyTest.java</exclude>
+                                <exclude>**/MvcOnlyTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>webflux-only</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>**/WebFluxOnlyTest.java</include>
+                            </includes>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>org.springframework:spring-webmvc</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                            <systemPropertyVariables>
+                                <explorer.test.stack>webflux-only</explorer.test.stack>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>mvc-only</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>**/MvcOnlyTest.java</include>
+                            </includes>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>org.springframework:spring-webflux</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                            <systemPropertyVariables>
+                                <explorer.test.stack>mvc-only</explorer.test.stack>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>

@@ -36,7 +36,6 @@ import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
 import org.springframework.web.servlet.function.ServerResponse;
 
-import java.time.Duration;
 
 /**
  * Serves the UI on Spring MVC when Actuator shares the application's port: the page at the UI
@@ -54,8 +53,6 @@ import java.time.Duration;
 @ConditionalOnManagementPort(ManagementPortType.SAME)
 public class UiMvcConfiguration implements WebMvcConfigurer {
 
-    static final CacheControl ASSET_CACHE = CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable();
-
     private final UiPage page;
 
     public UiMvcConfiguration(UiPage page) {
@@ -67,7 +64,7 @@ public class UiMvcConfiguration implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler(page.assetPattern())
                 .addResourceLocations(UiPage.ASSET_LOCATION)
-                .setCacheControl(ASSET_CACHE);
+                .setCacheControl(UiAssets.CACHE);
     }
 
     @Bean

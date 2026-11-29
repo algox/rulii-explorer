@@ -1,5 +1,15 @@
 # Change log
 
+## 1.2.0 (unreleased)
+
+- **Fixed: an application on WebFlux without Spring MVC did not start** when the explorer's page
+  was on (`rulii.explorer.ui.enabled`, the default). The WebFlux configuration read a constant
+  kept in the Spring MVC one, which cannot be loaded without Spring MVC, and start-up ended in
+  `NoClassDefFoundError: org/springframework/web/servlet/config/annotation/WebMvcConfigurer`.
+  In 1.0.0 and 1.1.0, `rulii.explorer.ui.enabled=false` avoids it (the descriptor endpoint
+  works; the page is not served). The starter's tests now also run once with each web stack
+  taken off the classpath.
+
 ## 1.1.0 (2026-11-01)
 
 Requires rulii 2.2.0 and rulii-spring 2.2.0; the Beans section needs rulii-bean-validation 1.0.0.
