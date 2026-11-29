@@ -22,8 +22,8 @@ import org.rulii.annotation.Category;
 import org.rulii.annotation.Given;
 import org.rulii.annotation.Rule;
 import org.rulii.annotation.Tags;
+import org.rulii.context.RuleContext;
 
-import java.time.Clock;
 import java.time.LocalDate;
 
 /**
@@ -41,8 +41,8 @@ public class ConsistentDatesRule {
     }
 
     @Given
-    public boolean when(Order order, Clock clock) {
-        LocalDate today = LocalDate.now(clock);
+    public boolean when(Order order, RuleContext ruleContext) {
+        LocalDate today = LocalDate.now(ruleContext.getClock());
         LocalDate ordered = order.getOrderDate() != null ? order.getOrderDate() : today;
         LocalDate delivery = order.getRequestedDeliveryDate() != null ? order.getRequestedDeliveryDate() : ordered;
         return !ordered.isAfter(today) && !delivery.isBefore(ordered);

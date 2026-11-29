@@ -15,6 +15,10 @@
   configurations by class, and one of the two cannot be loaded when its web stack is absent.
   `UiMvcConfiguration` and `UiWebFluxConfiguration` are now auto-configurations of their own,
   applied after `RuliiExplorerAutoConfiguration`; when the page is served has not changed.
+- **Demo: validating an `Order` no longer fails.** `ConsistentDatesRule` asked for a `clock`
+  binding that exists only in the order flow, so under `@Validate` its `Clock` was null. It now
+  takes the clock from the `RuleContext`, which rulii-spring fills with the application's
+  `Clock` bean, and a test validates an order through the application's `Validator`.
 
 ## 1.1.0 (2026-11-01)
 

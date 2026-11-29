@@ -328,22 +328,16 @@
           "name": "order",
           "type": "com.acme.order.model.Order",
           "required": true
-        },
-        {
-          "name": "clock",
-          "type": "java.time.Clock",
-          "required": true
         }
       ],
       "rule": {
         "given": {
           "kind": "compiled",
           "reads": [
-            "order",
-            "clock"
+            "order"
           ],
           "writes": [ ],
-          "signature": "boolean when(Order order, Clock clock)"
+          "signature": "boolean when(Order order, RuleContext ruleContext)"
         },
         "then": [ ]
       }
@@ -3074,9 +3068,7 @@
     },
     {
       "name": "clock",
-      "readBy": [
-        "ConsistentDatesRule"
-      ],
+      "readBy": [ ],
       "writtenBy": [
         "orderProcessingFlow"
       ],
