@@ -1,1 +1,3 @@
 org.rulii.explorer.boot.RuliiExplorerAutoConfiguration
+org.rulii.explorer.boot.ui.UiMvcConfiguration
+org.rulii.explorer.boot.ui.UiWebFluxConfiguration

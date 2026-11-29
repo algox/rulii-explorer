@@ -19,9 +19,12 @@ package org.rulii.explorer.boot;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.rulii.explorer.boot.ui.UiPage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"management.endpoints.web.exposure.include=rulii", "spring.main.web-application-type=servlet"})
+@ExtendWith(OutputCaptureExtension.class)
 @EnabledIfSystemProperty(named = "explorer.test.stack", matches = "mvc-only")
 class MvcOnlyTest {
 
@@ -59,5 +63,11 @@ class MvcOnlyTest {
         Http.Response asset = Http.get(port, "/rulii/" + page.assetSegment() + "/app/main.js", "Cache-Control");
         assertEquals(200, asset.status());
         assertTrue(asset.header().contains("immutable"), asset.header());
+    }
+
+    @Test
+    void startsWithoutAnAnnotationWarning(CapturedOutput output) {
+        assertFalse(output.getAll().contains("Failed to introspect"),
+                "an annotation of the explorer names a class of the missing web stack:\n" + output.getAll());
     }
 }

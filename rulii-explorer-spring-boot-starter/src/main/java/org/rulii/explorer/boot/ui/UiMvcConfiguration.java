@@ -18,14 +18,16 @@
 package org.rulii.explorer.boot.ui;
 
 import org.rulii.explorer.boot.RuliiDescriptorEndpoint;
+import org.rulii.explorer.boot.RuliiExplorerAutoConfiguration;
 import org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointProperties;
 import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort;
 import org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -46,10 +48,11 @@ import org.springframework.web.servlet.function.ServerResponse;
  * @author Algorithmx Development Team
  * @since 1.0
  */
-@Configuration(proxyBeanMethods = false)
+@AutoConfiguration(after = RuliiExplorerAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass({WebMvcConfigurer.class, RouterFunction.class})
 @ConditionalOnProperty(prefix = "rulii.explorer.ui", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnBean(UiPage.class)
 @ConditionalOnManagementPort(ManagementPortType.SAME)
 public class UiMvcConfiguration implements WebMvcConfigurer {
 

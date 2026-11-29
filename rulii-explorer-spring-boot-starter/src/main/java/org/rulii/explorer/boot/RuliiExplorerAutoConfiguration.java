@@ -81,7 +81,7 @@ import java.util.Objects;
 @ConditionalOnBean(RuleRegistry.class)
 @ConditionalOnProperty(prefix = "rulii.explorer", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(RuliiExplorerProperties.class)
-@Import({UiMvcConfiguration.class, UiWebFluxConfiguration.class, RuliiExplorerAutoConfiguration.BeansConfiguration.class})
+@Import(RuliiExplorerAutoConfiguration.BeansConfiguration.class)
 public class RuliiExplorerAutoConfiguration {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RuliiExplorerAutoConfiguration.class);

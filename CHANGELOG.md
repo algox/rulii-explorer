@@ -9,6 +9,12 @@
   In 1.0.0 and 1.1.0, `rulii.explorer.ui.enabled=false` avoids it (the descriptor endpoint
   works; the page is not served). The starter's tests now also run once with each web stack
   taken off the classpath.
+- **Fixed: a warning at start-up in an application with one web stack**, "Failed to introspect
+  meta-annotation @Import on class ...RuliiExplorerAutoConfiguration: TypeNotPresentException".
+  It was harmless. The auto-configuration imported the Spring MVC and the WebFlux page
+  configurations by class, and one of the two cannot be loaded when its web stack is absent.
+  `UiMvcConfiguration` and `UiWebFluxConfiguration` are now auto-configurations of their own,
+  applied after `RuliiExplorerAutoConfiguration`; when the page is served has not changed.
 
 ## 1.1.0 (2026-11-01)
 
