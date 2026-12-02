@@ -11,7 +11,17 @@ Browse, search and visualise the rules, rule sets and rule flows of a running
 every artifact in plain English, draws the dependencies and the flowcharts, and points out what
 is likely to fail. It is read-only, built for developers and for the people who own the rules.
 
-## What's new in 1.1.0
+## What's new in 1.2.0
+
+- **Fixed: an application on WebFlux without Spring MVC did not start** with the explorer's page on. In
+  1.0.0 and 1.1.0, `rulii.explorer.ui.enabled=false` avoids it.
+- **Fixed: a warning at start-up** ("Failed to introspect meta-annotation @Import ...") in an application
+  with one web stack.
+- **Built against rulii 2.3.0 and rulii-spring 2.3.0.** Bean Validation on rulii is opt-in there, so the
+  Beans section needs `org.rulii:rulii-bean-validation` (1.1.0) in the application; the starter no longer
+  brings it through rulii-spring.
+
+## What was new in 1.1.0
 
 - **Beans** (opt-in): the classes validated with
   [rulii-bean-validation](https://github.com/algox/rulii-bean-validation) get a section of their own, with
@@ -34,7 +44,7 @@ Add one dependency to a Spring Boot application that already uses rulii-spring:
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-explorer-spring-boot-starter</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
@@ -48,7 +58,7 @@ Boot BOM without overlap:
         <dependency>
             <groupId>org.rulii</groupId>
             <artifactId>rulii-bom</artifactId>
-            <version>2.2.0</version>
+            <version>2.3.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -155,7 +165,7 @@ artifact.
 | `rulii.explorer.placeholders.show-values` | `never` | `always` shows the value each `${key:default}` placeholder compiled with, next to the key and default. |
 | `rulii.explorer.placeholders.exclude` | `*password*,*secret*,*token*,*credential*,*private*` | Key globs whose values stay hidden (case-insensitive, whole key). Setting it replaces the list. |
 | `rulii.explorer.placeholders.additional-exclude` | | Key globs hidden on top of `exclude`, such as `pricing.vipDiscount`. |
-| `rulii.explorer.beans.enabled` | `false` | Describe the beans validated with rulii-bean-validation and show the Beans section. Needs the application to validate with rulii-spring's validator (the default with `spring-boot-starter-validation`; `rulii.validation.enabled=false` leaves the section off). |
+| `rulii.explorer.beans.enabled` | `false` | Describe the beans validated with rulii-bean-validation and show the Beans section. Needs the application to validate with rulii-spring's validator: `org.rulii:rulii-bean-validation` and Boot's validation module on the classpath (`rulii.validation.enabled=false` leaves the section off). |
 | `rulii.explorer.beans.packages` | the auto-configuration packages | Packages to scan for beans, sub-packages included. The scan reads class files, not classes, so nothing is loaded that is not a bean. |
 | `rulii.explorer.beans.classes` | | Classes to describe whether or not the scan finds them. |
 | `rulii.explorer.beans.include-validated` | `true` | Also describe the classes the validator had validated by the time the descriptor was built. |
@@ -242,9 +252,9 @@ Spring Boot involved.
 ## Requirements
 
 - Java 17
-- rulii and rulii-spring 2.2+ (2.1+ for explorer 1.0)
+- rulii and rulii-spring 2.3+ (2.2+ for explorer 1.1, 2.1+ for explorer 1.0)
 - Spring Boot 4.1+
-- rulii-bean-validation 1.0+ for the Beans section; without it the section stays off
+- rulii-bean-validation 1.1+ for the Beans section, added by the application; without it the section stays off
 
 ## Building and testing
 

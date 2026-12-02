@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.rulii</groupId>
         <artifactId>rulii-explorer-parent</artifactId>
-        <version>1.2.0-SNAPSHOT</version>
+        <version>1.2.0</version>
     </parent>
 
     <artifactId>rulii-explorer-demo</artifactId>
@@ -44,6 +44,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- Bean Validation on rulii is opt-in since rulii-spring 2.3: adding the library is the switch. -->
+        <dependency>
+            <groupId>org.rulii</groupId>
+            <artifactId>rulii-bean-validation</artifactId>
         </dependency>
         <!-- Boot validation: the Validator bean rulii-spring pins to rulii bean validation; the explorer describes its beans. -->
         <dependency>

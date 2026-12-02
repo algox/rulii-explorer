@@ -151,6 +151,8 @@ too. It is opt-in (`rulii.explorer.beans.enabled=true`; README.md has the proper
 in a section of its own: a **Rules / Beans** switch appears in the top bar, and the Rules section
 is exactly what it was without it, down to its counts and its problems.
 
+![The Beans overview](guide/beans.png)
+
 - **Overview**: how many beans, constraints, cascades and methods there are, the validation map
   of which beans cascade into which and which registry rules they run, the bean problems, the
   beans by package, and how they were found: the package scan, `rulii.explorer.beans.classes`, or

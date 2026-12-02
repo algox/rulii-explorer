@@ -1,6 +1,16 @@
 # Change log
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-01)
+
+Requires rulii 2.3.0 and rulii-spring 2.3.0; the Beans section needs rulii-bean-validation 1.1.0.
+
+- **Built against rulii 2.3.0 and rulii-spring 2.3.0.** In rulii-spring 2.3.0 Bean Validation on
+  rulii is opt-in: rulii-bean-validation no longer comes with it. The starter declares the
+  library as an optional dependency, so the Beans section (`rulii.explorer.beans.enabled=true`)
+  needs `org.rulii:rulii-bean-validation` in the application, which is also what makes rulii the
+  application's `Validator`. Without it the section stays off, as it does with
+  `rulii.validation.enabled=false`. The descriptor now carries the rulii version
+  (`ruliiVersion`), which read "unknown" on rulii 2.2.0.
 
 - **Fixed: an application on WebFlux without Spring MVC did not start** when the explorer's page
   was on (`rulii.explorer.ui.enabled`, the default). The WebFlux configuration read a constant
