@@ -93,8 +93,8 @@ mvn -pl rulii-explorer-demo spring-boot:run
   away), its parameters and the bindings it reads and writes, who uses it, where it is defined. Rule
   sets list their rules in order with their conditions; validators show their error code, message and
   settings; compiled rules say honestly that their logic cannot be read and show the signature.
-  SpEL, JavaScript and Java scripts all read as sentences; anything the explorer cannot phrase is shown
-  as written.
+  SpEL, JavaScript and Java (Janino) expressions all read as sentences; anything the explorer
+  cannot phrase is shown as written.
 - **Rule flows** as a flowchart (decisions, loops, scopes, an async lane, exception handlers) and as
   an outline, the text equivalent. Clicking a step shows what it runs. Rule sets and flows say what
   they take and what they return, and whether the result type was declared, derived or is unknown
