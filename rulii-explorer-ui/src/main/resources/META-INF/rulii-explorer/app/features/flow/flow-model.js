@@ -63,10 +63,16 @@ export function buildFlowchart(flow, index) {
         const targetType = target ? target.type : null;
         const resolution = t ? t.resolution : null;
         switch (command.type) {
-            case 'run': case 'apply': {
+            case 'run': {
                 const n = addNode({id: path, kind: 'step', parent, command, target, targetType, resolution, as: command.as,
-                    overline: (command.type === 'apply' ? 'APPLY' : 'RUN') + (targetType ? ' · ' + typeWord(targetType) : t && t.kind === 'by-class' ? ' · BY CLASS' : ' · BY NAME'),
+                    overline: 'RUN' + (targetType ? ' · ' + typeWord(targetType) : t && t.kind === 'by-class' ? ' · BY CLASS' : ' · BY NAME'),
                     text: target ? target.name : targetName(t, index), mono: !target, width: STEP_W, height: STEP_H});
+                connect(open, n.id);
+                return {entry: n.id, exits: [{id: n.id}]};
+            }
+            case 'apply': {
+                const compiled = isCompiled(command.expression);
+                const n = addNode({id: path, kind: 'step', parent, command, compiled, as: command.as, overline: 'APPLY' + (compiled ? ' · COMPILED' : ''), text: compiled ? 'compiled code' : plainText(command.expression), mono: compiled, width: STEP_W, height: STEP_H});
                 connect(open, n.id);
                 return {entry: n.id, exits: [{id: n.id}]};
             }
@@ -188,8 +194,8 @@ export function buildFlowchart(flow, index) {
 function firstCommandText(command, index) {
     switch (command.type) {
         case 'bind': return 'bind ' + ((command.bind && command.bind.names) || []).map(n => n.name).join(', ');
-        case 'execute': return isCompiled(command.expression) ? 'compiled code' : plainText(command.expression);
-        case 'run': case 'async-run': case 'apply': return 'run ' + targetName(command.target, index);
+        case 'execute': case 'apply': return isCompiled(command.expression) ? 'compiled code' : plainText(command.expression);
+        case 'run': case 'async-run': return 'run ' + targetName(command.target, index);
         case 'exit': return 'stop';
         default: return command.type;
     }

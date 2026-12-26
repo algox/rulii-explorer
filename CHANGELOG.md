@@ -41,6 +41,9 @@ Requires rulii 2.4.0 and rulii-spring 2.4.0; the Beans section needs rulii-bean-
   arriving from the search, a link or an address opens the category and scrolls to the entry.
 - **Fixed: a rule set without a description showed an internal text**, "ruleSet(name = …, size = …)", and
   the missing description was not reported.
+- **Fixed: a step that applies a function was drawn empty.** The flowchart showed "APPLY · BY NAME" and
+  nothing else for `.apply(...)`, and for a `bind` with an expression in a rule file, which is one. It
+  shows the expression, and the outline reads "Set total to …".
 - **Rule files are labelled by their format.** Rules, rule sets and flows declared in YAML or JSON
   files read "YAML" and "JSON" where they would have read "XML", in captions, counts, folders and the
   advice on a problem. The descriptor carries it as `format` (descriptor version 1.2, additive).

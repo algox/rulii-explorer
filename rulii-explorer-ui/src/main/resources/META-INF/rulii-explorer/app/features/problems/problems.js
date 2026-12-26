@@ -166,7 +166,8 @@ function stepShort(command, index, problem) {
         case 'for-each': return 'for each ' + (command.item || 'item');
         case 'when': return 'if …';
         case 'scope': return 'scope';
-        case 'run': case 'apply': case 'async-run': {
+        case 'apply': return command.as ? 'set ' + command.as : 'apply …';
+        case 'run': case 'async-run': {
             const t = command.target || {};
             const name = targetName(t, index);
             const bad = t.resolution === 'unresolved';

@@ -166,7 +166,7 @@ function flowSummary(a, index) {
     const runs = {ruleset: 0, decisiontable: 0, rule: 0, unknown: 0};
     walkCommands(f.commands, (c) => {
         steps++;
-        if ((c.type === 'run' || c.type === 'async-run' || c.type === 'apply') && c.target) {
+        if ((c.type === 'run' || c.type === 'async-run') && c.target) {
             const target = c.target.kind === 'instance' && index ? index.byId.get(c.target.id) : null;
             if (target) runs[target.type] = (runs[target.type] || 0) + 1;
             else runs.unknown++;
@@ -305,9 +305,13 @@ export function commandParts(command, index, flowId) {
             }
             return {parts, caption: b.kind || 'bind'};
         }
-        case 'run':
-        case 'apply': {
-            text(command.type === 'apply' ? 'Apply' : 'Run');
+        case 'apply':
+            // A function, not a rule: its result is kept under a name, or nobody asked for it.
+            if (command.as) { text('Set'); chip(command.as); text('to'); } else text('Apply');
+            if (command.expression) expr(command.expression);
+            return {parts, caption: 'function'};
+        case 'run': {
+            text('Run');
             link(command.target);
             if (command.as) { text('and keep the result as'); chip(command.as); }
             const bound = command.as ? boundResultType(command.target, index) : null;

@@ -133,7 +133,7 @@ function stepRows(command, path, number, parent, ctx) {
     const {parts, caption} = commandParts(command, ctx.index, ctx.flowId);
     const problem = ctx.problemAt.get(path);
     const target = command.target && command.target.kind === 'instance' ? ctx.index.byId.get(command.target.id) : null;
-    const tagClass = command.type === 'async-run' ? 'rx-step-tag-rule' : (command.type === 'run' || command.type === 'apply') && target ? 'rx-step-tag-' + target.type : '';
+    const tagClass = command.type === 'async-run' ? 'rx-step-tag-rule' : command.type === 'run' && target ? 'rx-step-tag-' + target.type : '';
     const async = command.type === 'async-run' || command.type === 'await';
     const text = html`${ctx.branch ? (ctx.handler ? html`<span class="rx-handler-chip">${ctx.branch}</span>` : html`<span class="rx-branch">${ctx.branch}</span>`) : nothing}${renderParts(parts, ctx)}`;
     const captionWithProblem = problem ? html`<span class=${'rx-dot rx-dot-' + problem.severity} title=${problem.message}></span>${caption}` : (command.type === 'await' ? html`<strong>joins here</strong>${caption.replace(/^joins here/, '')}` : caption);

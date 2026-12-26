@@ -251,6 +251,18 @@ test('decision tables: a kind of their own, in words', () => {
     eq(index.byId.get('pricingRules').type, 'ruleset');
 });
 
+test('a step that applies a function says which', () => {
+    const script = {kind: 'script', language: 'el', text: '#ctx.rate * #ctx.nights', plain: {complete: true, tokens: [{t: 'binding', text: 'rate', path: ['rate']}, {t: 'op', text: 'times'}, {t: 'binding', text: 'nights', path: ['nights']}]}};
+    const compiled = {kind: 'compiled', signature: 'Object apply(Order order)'};
+    const commands = [{type: 'apply', as: 'total', expression: script}, {type: 'apply', expression: compiled}];
+    const flow = {id: 'f', name: 'f', type: 'ruleflow', parameters: [], ruleFlow: {params: [], commands}};
+    const boxes = buildFlowchart(flow, index).nodes.filter(n => n.kind === 'step');
+    eq(boxes.map(n => [n.overline, n.text, n.as]), [['APPLY', 'rate times nights', 'total'], ['APPLY · COMPILED', 'compiled code', undefined]]);
+    const said = c => commandParts(c, index, 'f').parts.map(p => p.t === 'expr' ? plainText(p.expression) : p.text).join(' ');
+    eq(said(commands[0]), 'Set total to rate times nights');
+    eq(said(commands[1]), 'Apply Object apply(Order order)');
+});
+
 test('combined conditions keep their meaning', () => {
     const script = (text, words) => ({kind: 'script', language: 'java', text, plain: {complete: true, tokens: [{t: 'raw', text: words}]}});
     const compiled = {kind: 'compiled', signature: 'boolean test(Order order)'};
