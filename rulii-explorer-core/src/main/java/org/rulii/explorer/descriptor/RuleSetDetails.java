@@ -34,7 +34,8 @@ import java.util.List;
  * @param resultTypeOrigin where the result type comes from: {@code declared} on the builder or in XML,
  *                         {@code derived} from the result extractor, {@code default} (rulii's own extractor,
  *                         a {@code RuleSetExecutionStatus}), or {@code unknown}; null in descriptors older than 1.1.
- * @param members          the member rule ids, in order.
+ * @param members          the member rule ids, in order; empty for a decision table.
+ * @param decisionTable    the decision table this rule set is; null for any other rule set (descriptor 1.2).
  *
  * @author Algorithmx Development Team
  * @since 1.0
@@ -42,7 +43,7 @@ import java.util.List;
 public record RuleSetDetails(boolean validating, Expression preCondition, Expression initializer,
                              Expression stopCondition, Expression finalizer, Expression resultExtractor,
                              Expression errorHandler, String resultType, String resultTypeOrigin,
-                             List<String> members) {
+                             List<String> members, DecisionTableDetails decisionTable) {
 
     public RuleSetDetails {
         members = Lists.copy(members);

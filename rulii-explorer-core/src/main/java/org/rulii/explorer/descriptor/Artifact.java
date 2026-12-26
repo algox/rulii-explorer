@@ -27,7 +27,8 @@ import java.util.List;
  * @param id          the registry key (in Spring, the bean name); for inline artifacts a path such as {@code orderValidationRules/members[2]}.
  * @param name        the artifact own name (FR-4), which may differ from the id.
  * @param type        rule, ruleset or ruleflow.
- * @param kind        how it was declared.
+ * @param kind        how it was declared; {@code xml} and {@code xml-script} for any rule file.
+ * @param format      the format of the rule file it was declared in; null when declared in Java (descriptor 1.2).
  * @param registered  false for an inline member or target that is not in the registry.
  * @param packageId   the package it belongs to; null when unknown (FR-30).
  * @param description the description; null when none.
@@ -44,7 +45,7 @@ import java.util.List;
  * @author Algorithmx Development Team
  * @since 1.0
  */
-public record Artifact(String id, String name, ArtifactType type, ArtifactKind kind, boolean registered,
+public record Artifact(String id, String name, ArtifactType type, ArtifactKind kind, SourceFormat format, boolean registered,
                        String packageId, String description, String category, List<String> tags, Source source, String className,
                        List<Parameter> parameters, RuleDetails rule, ValidationDetails validation,
                        RuleSetDetails ruleSet, RuleFlowDetails ruleFlow) {

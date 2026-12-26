@@ -55,6 +55,7 @@ public final class DescriptorBuilder {
     private List<ProblemCheck> checks = ProblemChecks.defaults();
     private boolean includeSources = true;
     private PlaceholderFilter placeholderValues;
+    private PlaceholderFilter unmasked = PlaceholderFilter.excluding(PlaceholderFilter.DEFAULT_EXCLUDES);
     private BeanSource beans;
 
     private DescriptorBuilder(RuleRegistry registry) {
@@ -115,6 +116,22 @@ public final class DescriptorBuilder {
     }
 
     /**
+     * Masks placeholders: a key the filter refuses, or the one of {@link #placeholderValues(PlaceholderFilter)}
+     * does, is shown by name only. The default written in the script, {@code changeme} of
+     * {@code ${app.password:changeme}}, is replaced by {@link PlaceholderFilter#MASK} wherever the script appears, and
+     * the value is left out. Applies whether values are shown or not. A secret written straight into a script
+     * cannot be recognised and is shown.
+     *
+     * @param filter which keys to leave unmasked; null masks none. Default: the usual names of secrets are masked
+     *               ({@link PlaceholderFilter#DEFAULT_EXCLUDES}).
+     * @since 1.3
+     */
+    public DescriptorBuilder maskPlaceholders(PlaceholderFilter filter) {
+        this.unmasked = filter;
+        return this;
+    }
+
+    /**
      * Also describes the beans validated with rulii-bean-validation (descriptor 1.1, FR-60): the
      * descriptor gains {@code beans}, the references they make and the problems they have. Needs
      * the library on the class path. Default: null, no beans section (FR-83).
@@ -132,7 +149,7 @@ public final class DescriptorBuilder {
      * @return the descriptor; never null.
      */
     public Descriptor build() {
-        return new Describer(registry, analyzers, placeholderValues, includeSources, applicationName, ruliiVersion, checks, beans).describe();
+        return new Describer(registry, analyzers, placeholderValues, unmasked, includeSources, applicationName, ruliiVersion, checks, beans).describe();
     }
 
     private static String ruliiVersionFromManifest() {

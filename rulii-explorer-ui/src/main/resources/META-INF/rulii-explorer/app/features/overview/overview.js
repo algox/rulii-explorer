@@ -1,10 +1,10 @@
 import {html, nothing, svg} from 'lit';
 import {RxElement} from '../../components/base.js';
-import {glyph, icon, severityIcon} from '../../components/icons.js';
+import {glyph, icon, severityIcon, TABLE_GLYPH} from '../../components/icons.js';
 import {card, severityDots} from '../../components/common.js';
 import {routes} from '../../routing/router.js';
-import {compareNatural, SEVERITY_ORDER, typeLabel} from '../../descriptor/format.js';
-import {kindCaption, overviewSubtitle} from '../../descriptor/summaries.js';
+import {formatsLabel, compareNatural, SEVERITY_ORDER, typeLabel, TYPE_ORDER, zeroCounts, plural} from '../../descriptor/format.js';
+import {kindCaption} from '../../descriptor/summaries.js';
 import {packageFiles} from '../../descriptor/indexes.js';
 
 /** The landing page (FR-33, B-Overview): counts, application map, problems and packages. */
@@ -12,23 +12,21 @@ class RxOverview extends RxElement {
 
     render() {
         const {descriptor, index} = this.state;
-        const name = descriptor.application.name || 'this application';
         const c = index.counts;
         const p = index.problemCounts;
         const attention = p.error + p.warning;
         return html`<div class="rx-page rx-page-overview">
             <div class="rx-page-head" style="gap: 8px">
-                <div class="rx-overline rx-overline-accent">Overview</div>
-                <h1 class="rx-h1">Everything ${name} decides, in one place.</h1>
-                <p class="rx-subtitle">${overviewSubtitle(index)}</p>
+                <h1 class="rx-h1">Overview</h1>
             </div>
 
             ${index.undescribed.size ? html`<div class="rx-note rx-note-warning" role="status">${icon('warning', {size: 16, width: 2.2})}<span><span class="rx-strong">${index.undescribed.size === 1 ? '1 artifact couldn’t be described.' : index.undescribed.size + ' artifacts couldn’t be described.'}</span> The other ${descriptor.artifacts.length - index.undescribed.size} are shown as usual.</span><span class="rx-spacer"></span><a href=${routes.problems()}>See details</a></div>` : nothing}
 
-            <div class="rx-stats">
-                ${this.stat('rule', c.rule, kindCaption('rule', index.kindCounts))}
-                ${this.stat('ruleset', c.ruleset, kindCaption('ruleset', index.kindCounts))}
+            <div class=${'rx-stats' + (c.decisiontable ? ' rx-stats-5' : '')}>
                 ${this.stat('ruleflow', c.ruleflow, kindCaption('ruleflow', index.kindCounts))}
+                ${this.stat('ruleset', c.ruleset, kindCaption('ruleset', index.kindCounts))}
+                ${c.decisiontable ? this.stat('decisiontable', c.decisiontable, kindCaption('decisiontable', index.kindCounts)) : nothing}
+                ${this.stat('rule', c.rule, kindCaption('rule', index.kindCounts))}
                 <a class=${'rx-card rx-stat rx-stat-problems' + (p.total ? '' : ' rx-stat-ok')} href=${routes.problems()}>
                     <div class="rx-stat-label">${p.total ? icon('warning', {size: 13, width: 2.2}) : icon('check', {size: 13, width: 2.4})}${p.total ? 'Needs attention' : 'All clear'}</div>
                     <div class="rx-stat-num">${attention}</div>
@@ -55,7 +53,8 @@ class RxOverview extends RxElement {
     }
 
     problemsCard(index) {
-        const problems = [...index.descriptor.problems].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || compareNatural(a.artifact, b.artifact)).slice(0, 4);
+        // index.problems, as the counts: a bean's problems are on the Beans overview.
+        const problems = [...index.problems].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || compareNatural(a.artifact, b.artifact)).slice(0, 4);
         const body = problems.length ? html`<div class="rx-problem-list">${problems.map(p => {
             const a = index.byId.get(p.artifact);
             return html`<div class="rx-problem-row">
@@ -71,7 +70,7 @@ class RxOverview extends RxElement {
         const max = Math.max(1, ...packages.map(p => p.counts.total));
         const body = html`<div class="rx-pkg-grid">${packages.map(p => html`
             <div class="rx-pkg-name"><a href=${routes.package(p.pkg.id)}>${p.pkg.id}</a><span>${packageCaption(p)}</span></div>
-            <div class="rx-pkg-bar" aria-hidden="true">${['rule', 'ruleset', 'ruleflow'].filter(t => p.counts[t]).map(t => html`<span class=${'rx-seg-' + t} style=${'width: ' + Math.max(6, Math.round(120 * p.counts[t] / max) - 2) + 'px'}></span>`)}</div>
+            <div class="rx-pkg-bar" aria-hidden="true">${[...TYPE_ORDER].reverse().filter(t => p.counts[t]).map(t => html`<span class=${'rx-seg-' + t} style=${'width: ' + Math.max(6, Math.round(120 * p.counts[t] / max) - 2) + 'px'}></span>`)}</div>
             <span class="rx-pkg-count">${p.counts.total}</span>`)}</div>`;
         return card('Where they’re defined', body, {class: 'rx-card-xl rx-card-tight', titleClass: 'rx-h2-lg'});
     }
@@ -84,7 +83,7 @@ class RxOverview extends RxElement {
         c.roots.forEach(r => walk(r, 0));
         const none = countsOf(c.uncategorised);
         const max = Math.max(1, none.total, ...rows.map(r => r.n.totals.total));
-        const bar = (counts) => html`<div class="rx-pkg-bar" aria-hidden="true">${['rule', 'ruleset', 'ruleflow'].filter(t => counts[t]).map(t => html`<span class=${'rx-seg-' + t} style=${'width: ' + Math.max(6, Math.round(120 * counts[t] / max) - 2) + 'px'}></span>`)}</div>`;
+        const bar = (counts) => html`<div class="rx-pkg-bar" aria-hidden="true">${[...TYPE_ORDER].reverse().filter(t => counts[t]).map(t => html`<span class=${'rx-seg-' + t} style=${'width: ' + Math.max(6, Math.round(120 * counts[t] / max) - 2) + 'px'}></span>`)}</div>`;
         const body = html`<div class="rx-pkg-grid rx-cat-grid">${rows.map(({n, depth}) => html`
             <div class="rx-pkg-name" style=${depth ? 'padding-left: ' + depth * 14 + 'px' : nothing}><a href=${routes.category(n.path)}>${n.name}</a><span>${categoryCaption(n.totals)}</span></div>
             ${bar(n.totals)}
@@ -120,20 +119,20 @@ function lowerFirst(text) {
 }
 
 function countsOf(list) {
-    const counts = {rule: 0, ruleset: 0, ruleflow: 0, total: 0};
+    const counts = zeroCounts();
     for (const a of list) { counts[a.type]++; counts.total++; }
     return counts;
 }
 
 /** "3 rules · 1 rule set" */
 function categoryCaption(counts) {
-    return ['ruleflow', 'ruleset', 'rule'].filter(t => counts[t]).map(t => counts[t] + ' ' + typeLabel(t, counts[t] !== 1).toLowerCase()).join(' · ');
+    return TYPE_ORDER.filter(t => counts[t]).map(t => counts[t] + ' ' + typeLabel(t, counts[t] !== 1).toLowerCase()).join(' · ');
 }
 
 function packageCaption(entry) {
     if (entry.pkg.kind === 'xml') {
         const files = packageFiles(entry);
-        return 'XML · ' + (files.length === 1 ? files[0] : files.length + ' files');
+        return formatsLabel(entry.artifacts) + ' · ' + (files.length === 1 ? files[0] : files.length + ' files');
     }
     const kinds = new Set(entry.artifacts.map(a => a.kind));
     if (kinds.size === 1 && kinds.has('rule-class')) return 'Java · @Rule classes';
@@ -148,7 +147,7 @@ function packageCaption(entry) {
  */
 export function buildMap(index) {
     const flows = index.byType.ruleflow;
-    const sets = index.byType.ruleset;
+    const sets = [...index.byType.ruleset, ...index.byType.decisiontable];
     const rows = [];           // {kind: 'rule'|'group'|'missing', id, label, artifact?, count?}
     const rowOf = new Map();   // artifact id or missing name → row index
     const placed = new Set();
@@ -160,6 +159,12 @@ export function buildMap(index) {
     for (const s of sets) {
         const members = s.ruleSet.members;
         const first = rows.length;
+        if (s.type === 'decisiontable') {
+            // Its rows are not rules: a line saying how many, and one more for room.
+            rows.push({kind: 'rows', id: s.id, label: plural(s.ruleSet.decisionTable.rows.length, 'row')}, {kind: 'space', id: s.id + '+'});
+            setRows.set(s.id, [first, first]);
+            continue;
+        }
         if (dense && setRows.size >= MAX_SETS) { hiddenSets++; for (const id of members) placed.add(id); continue; }
         if (dense) {
             rows.push({kind: 'group', id: s.id, label: members.length + (members.length === 1 ? ' rule' : ' rules'), set: s});
@@ -181,7 +186,7 @@ export function buildMap(index) {
         const targets = [];
         for (const ref of index.uses.get(f.id) || []) {
             const target = index.byId.get(ref.to);
-            if (target && target.type === 'ruleset') { if (setRows.has(target.id)) targets.push({set: target.id, lookup: ref.resolution !== 'direct'}); }
+            if (target && (target.type === 'ruleset' || target.type === 'decisiontable')) { if (setRows.has(target.id)) targets.push({set: target.id, lookup: ref.resolution !== 'direct'}); }
             else if (target && target.type === 'rule') {
                 if (!rowOf.has(target.id)) { rows.push({kind: 'rule', id: target.id, label: target.name, artifact: target}); rowOf.set(target.id, rows.length - 1); placed.add(target.id); }
                 targets.push({row: rowOf.get(target.id), lookup: ref.resolution !== 'direct'});
@@ -230,6 +235,10 @@ function renderMap(m) {
     const parts = [];
     // contains edges: set → rule rows
     for (const s of m.setNodes) {
+        if (s.artifact.type === 'decisiontable') {
+            parts.push(svg`<path class="rx-map-contains" d=${`M416 ${s.y}H452V${m.rowY(s.fromRow)}H480`}></path>`);
+            continue;
+        }
         if (m.dense) {
             parts.push(svg`<path class="rx-map-contains" d=${`M416 ${s.y}H452V${m.rowY(s.fromRow)}H480`}></path>`);
             continue;
@@ -258,11 +267,15 @@ function renderMap(m) {
         parts.push(svg`<a href=${routes.artifact(f.artifact)} class="rx-map-flow" data-hover=${f.artifact.id}><rect x="0" y=${f.y - 17} width="176" height="34" rx="17"></rect><polygon points=${hex(18, f.y)} style="fill: var(--rx-flow)"></polygon><text x="32" y=${f.y + 4.5}>${clip(f.artifact.name, 19)}</text></a>`);
     }
     for (const s of m.setNodes) {
-        parts.push(svg`<a href=${routes.artifact(s.artifact)} class="rx-map-set" data-hover=${s.artifact.id}><rect x="246" y=${s.y - 15} width="170" height="30" rx="8"></rect><rect x="258" y=${s.y - 6} width="12" height="12" rx="3" style="fill: var(--rx-ruleset)"></rect><text x="278" y=${s.y + 4.5}>${clip(s.artifact.name, 19)}</text></a>`);
+        const table = s.artifact.type === 'decisiontable';
+        parts.push(svg`<a href=${routes.artifact(s.artifact)} class=${table ? 'rx-map-set rx-map-table' : 'rx-map-set'} data-hover=${s.artifact.id}><rect x="246" y=${s.y - 15} width="170" height="30" rx="8"></rect>${table ? svg`<path d=${TABLE_GLYPH} transform=${`translate(258 ${s.y - 6})`} style="fill: var(--rx-table)"></path>` : svg`<rect x="258" y=${s.y - 6} width="12" height="12" rx="3" style="fill: var(--rx-ruleset)"></rect>`}<text x="278" y=${s.y + 4.5}>${clip(s.artifact.name, 19)}</text></a>`);
     }
     m.rows.forEach((row, i) => {
         const ry = m.rowY(i);
-        if (row.kind === 'group') {
+        if (row.kind === 'space') return;
+        if (row.kind === 'rows') {
+            parts.push(svg`<text class="rx-map-more" x="486" y=${ry + 4}>${row.label}</text>`);
+        } else if (row.kind === 'group') {
             parts.push(svg`<g class="rx-map-rule"><circle cx="486" cy=${ry} r="5" style="fill: var(--rx-rule)"></circle><text class="rx-map-more" x="498" y=${ry + 4}>${row.label}</text></g>`);
         } else if (row.kind === 'missing' || row.missing) {
             parts.push(svg`<g class="rx-map-rule rx-map-missing"><circle cx="486" cy=${ry} r="5"></circle><text x="498" y=${ry + 4}>${clip(row.label, 22)} · missing</text></g>`);

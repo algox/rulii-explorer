@@ -36,7 +36,6 @@ import java.util.regex.Pattern;
 public final class Placeholders {
 
     public static final String PREFIX = "__ph";
-    private static final Pattern PLACEHOLDER = Pattern.compile("(?<!\\\\)\\$\\{\\s*([^}:]+?)\\s*(?::([^}]*))?}");
 
     public record Placeholder(String key, String defaultValue, String original) {
     }
@@ -53,7 +52,8 @@ public final class Placeholders {
     }
 
     /**
-     * Every placeholder of a text, in source order. Escaped ones ({@code \${...}}) are not placeholders.
+     * Every placeholder of a text, in source order. One that holds others, in its key or its default, is one placeholder,
+     * as it is for Spring. Escaped ones ({@code \${...}}) are not placeholders.
      *
      * @param sourceText the script as written; may be null.
      * @return the spans; empty when there are none.
@@ -61,11 +61,37 @@ public final class Placeholders {
     public static List<Span> find(String sourceText) {
         if (sourceText == null || !sourceText.contains("${")) return List.of();
         List<Span> found = new ArrayList<>();
-        Matcher matcher = PLACEHOLDER.matcher(sourceText);
-        while (matcher.find()) {
-            found.add(new Span(matcher.start(), matcher.end(), matcher.group(1), matcher.group(2)));
+        int start = sourceText.indexOf("${");
+        while (start >= 0) {
+            Span span = start > 0 && sourceText.charAt(start - 1) == '\\' ? null : at(sourceText, start);
+            if (span != null) found.add(span);
+            start = sourceText.indexOf("${", span != null ? span.end() : start + 2);
         }
         return Collections.unmodifiableList(found);
+    }
+
+    /** The placeholder that starts here; null when it has no key or no end. */
+    private static Span at(String text, int start) {
+        int depth = 0;
+        int colon = -1;
+        int end = -1;
+        for (int i = start + 2; i < text.length() && end < 0; i++) {
+            char c = text.charAt(i);
+            if (c == '{') depth++;
+            else if (c == ':' && depth == 0 && colon < 0) colon = i;
+            else if (c == '}' && depth-- == 0) end = i;
+        }
+
+        if (end < 0) {
+            // A brace inside is left open: the first one that closes ends it.
+            end = text.indexOf('}', start);
+            if (end < 0) return null;
+            colon = text.indexOf(':', start);
+            if (colon > end) colon = -1;
+        }
+
+        String key = text.substring(start + 2, colon < 0 ? end : colon).strip();
+        return key.isEmpty() ? null : new Span(start, end + 1, key, colon < 0 ? null : text.substring(colon + 1, end));
     }
 
     private final String rewritten;
@@ -91,13 +117,14 @@ public final class Placeholders {
      */
     public static Placeholders of(String sourceText, String marker) {
         List<Placeholder> found = new ArrayList<>();
-        Matcher matcher = PLACEHOLDER.matcher(sourceText);
         StringBuilder out = new StringBuilder();
-        while (matcher.find()) {
-            found.add(new Placeholder(matcher.group(1), matcher.group(2), matcher.group()));
-            matcher.appendReplacement(out, Matcher.quoteReplacement(marker + (found.size() - 1)));
+        int at = 0;
+        for (Span span : find(sourceText)) {
+            out.append(sourceText, at, span.start()).append(marker).append(found.size());
+            found.add(new Placeholder(span.key(), span.defaultValue(), sourceText.substring(span.start(), span.end())));
+            at = span.end();
         }
-        matcher.appendTail(out);
+        out.append(sourceText, at, sourceText.length());
         return new Placeholders(out.toString(), found, marker);
     }
 

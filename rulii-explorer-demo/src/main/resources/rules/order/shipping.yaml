@@ -1,0 +1,44 @@
+# Shipping: a decision table with its rows here, and the flow that quotes a cart.
+scripting:
+  defaultLanguage: js
+defaults:
+  category: Orders/Checkout
+  tags: checkout
+
+decisionTables:
+  - name: shippingFee
+    description: What an order costs to ship, and how long it takes.
+    tags: shipping
+    hitPolicy: FIRST
+    inputs:
+      - { name: customerTier, type: java.lang.String, expr: ctx.customer.tier, allowedValues: [PLATINUM, GOLD, SILVER, STANDARD] }
+      - { name: orderTotal, type: java.math.BigDecimal, expr: ctx.order.total }
+      - { name: country, type: java.lang.String }
+      - { name: weight, type: java.math.BigDecimal, binding: parcelWeight }
+    outputs:
+      - { name: fee, type: java.math.BigDecimal, default: 39.00 }
+      - { name: days, type: java.lang.Integer, default: 12 }
+    rows: |
+      | id          | customerTier | orderTotal                   | country     | weight  | fee                      | days | description                                |
+      | platinum    | PLATINUM     | -                            | -           | -       | 0.00                     | 2    | Platinum customers never pay for shipping. |
+      | free        | -            | >= ${shipping.freeOver:100}  | US, CA      | <= 20   | 0.00                     | 3    | Free from the threshold on.                |
+      | gold        | GOLD         | [50..100)                    | US, CA      | <= 20   | 2.50                     | 3    | Gold customers pay a reduced fee.          |
+      | small       | -            | -                            | US, CA      | <= 2    | 4.99                     | 4    |                                            |
+      | medium      | -            | -                            | US, CA      | (2..20] | 9.99                     | 4    |                                            |
+      | heavy       | -            | -                            | US, CA      | > 20    | = ctx.parcelWeight * 0.6 | 6    | Heavy parcels are charged by weight.       |
+      | abroadSmall | -            | -                            | not(US, CA) | <= 2    | 14.99                    | 8    |                                            |
+      | abroad      | -            | -                            | not(US, CA) | (2..20] | 29.00                    | 10   |                                            |
+
+ruleflows:
+  - name: checkoutQuoteFlow
+    description: Quotes shipping and tax for a cart before the customer pays.
+    params:
+      - { name: order, type: com.acme.order.model.Order, description: The cart }
+      - { name: customer, type: com.acme.order.model.Customer, description: The customer }
+      - { name: country, type: java.lang.String, description: Where it ships to }
+      - { name: parcelWeight, type: java.math.BigDecimal, description: Weight in kilograms }
+      - { name: goodsKind, type: java.lang.String, description: 'BOOKS, GROCERIES or anything else' }
+    commands:
+      - run: { beanRef: shippingFee, as: shipping }
+      - run: { beanRef: salesTax, as: tax }
+    returning: { type: java.math.BigDecimal, expr: "ctx.shipping.get('fee')" }

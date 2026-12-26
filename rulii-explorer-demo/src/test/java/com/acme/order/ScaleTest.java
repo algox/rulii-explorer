@@ -117,6 +117,9 @@ class ScaleTest {
 
         assertTrue(first.artifacts().size() >= 1000, "artifacts: " + first.artifacts().size());
         assertEquals(first, warm, "the build is deterministic");
+        List<Integer> tables = first.artifacts().stream().filter(a -> a.id().startsWith("scaleTable")).map(a -> a.ruleSet().decisionTable().rows().size()).toList();
+        assertEquals(20, tables.size());
+        assertTrue(tables.contains(500), "one with 500 rows");
         String json = DescriptorJson.toJson(first);
         Files.writeString(OUT.resolve("scale.json"), json, StandardCharsets.UTF_8);
         long errors = first.problems().stream().filter(p -> p.severity() == ProblemSeverity.ERROR).count();
@@ -188,6 +191,18 @@ class ScaleTest {
             page.screenshot(new Page.ScreenshotOptions().setPath(OUT.resolve("flowchart.png")));
             record("Flowchart (" + flow.get("nodes") + " nodes)", flow.get("layoutMs") + " ms layout", "≤ 2,000 ms");
 
+            page.navigate(base + "#/");
+            page.waitForSelector(".rx-stats");
+            Object table = page.evaluate("() => new Promise(resolve => { const t0 = performance.now(); location.hash = '#/decisiontable/scaleTable0'; "
+                    + "const look = () => document.querySelectorAll('.rx-dt-row').length === 200 ? resolve(Math.round(performance.now() - t0)) : requestAnimationFrame(look); look(); })");
+            long tableMs = ((Number) table).longValue();
+            record("Decision table of 500 rows, the first 200 drawn", tableMs + " ms", "≤ 2,000 ms");
+            Object all = page.evaluate("() => new Promise(resolve => { const t0 = performance.now(); document.querySelector('.rx-dt-more button').click(); "
+                    + "const look = () => document.querySelectorAll('.rx-dt-row').length === 500 ? resolve(Math.round(performance.now() - t0)) : requestAnimationFrame(look); look(); })");
+            long allMs = ((Number) all).longValue();
+            record("The same, all of its rows", allMs + " ms", "≤ 2,000 ms");
+            page.screenshot(new Page.ScreenshotOptions().setPath(OUT.resolve("table.png")));
+
             page.navigate(base + "#/problems");
             page.waitForSelector(".rx-article");
             page.screenshot(new Page.ScreenshotOptions().setPath(OUT.resolve("problems.png")));
@@ -200,6 +215,7 @@ class ScaleTest {
             assertTrue(((Number) graph.get("layoutMs")).longValue() <= 10000, "whole-app layout took " + graph.get("layoutMs") + " ms");
             assertTrue(((Number) focus.get("layoutMs")).longValue() <= 2000, "focus layout took " + focus.get("layoutMs") + " ms");
             assertTrue(((Number) flow.get("layoutMs")).longValue() <= 2000, "flowchart layout took " + flow.get("layoutMs") + " ms");
+            assertTrue(tableMs <= 2000 && allMs <= 2000, "a decision table took " + tableMs + " and " + allMs + " ms");
             assertTrue(((Number) fps.get("fps")).doubleValue() >= MIN_FPS, "frame rate " + fps.get("fps") + " fps (floor " + MIN_FPS_TEXT + ")");
         }
     }

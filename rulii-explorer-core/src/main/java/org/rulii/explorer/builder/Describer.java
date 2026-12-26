@@ -17,6 +17,7 @@
  */
 package org.rulii.explorer.builder;
 
+import org.rulii.decisiontable.DecisionTable;
 import org.rulii.explorer.Explorer;
 import org.rulii.explorer.descriptor.ApplicationInfo;
 import org.rulii.explorer.descriptor.Artifact;
@@ -26,6 +27,7 @@ import org.rulii.explorer.descriptor.BeanInfo;
 import org.rulii.explorer.descriptor.BindingUsage;
 import org.rulii.explorer.descriptor.Command;
 import org.rulii.explorer.descriptor.Commands;
+import org.rulii.explorer.descriptor.DecisionTableDetails;
 import org.rulii.explorer.descriptor.Descriptor;
 import org.rulii.explorer.descriptor.Expression;
 import org.rulii.explorer.descriptor.PackageInfo;
@@ -39,6 +41,9 @@ import org.rulii.explorer.descriptor.RuleSetDetails;
 import org.rulii.explorer.descriptor.Source;
 import org.rulii.explorer.descriptor.ValidationDetails;
 import org.rulii.explorer.descriptor.ValueSource;
+import org.rulii.explorer.descriptor.TableCell;
+import org.rulii.explorer.descriptor.TableInput;
+import org.rulii.explorer.descriptor.TableRow;
 import org.rulii.explorer.expression.ExpressionAnalyzers;
 import org.rulii.explorer.problem.ProblemCheck;
 import org.rulii.explorer.problem.ProblemCodes;
@@ -107,11 +112,11 @@ final class Describer {
     private final List<Reference> references = new ArrayList<>();
     private final List<Problem> problems = new ArrayList<>();
 
-    Describer(RuleRegistry registry, ExpressionAnalyzers analyzers, PlaceholderFilter placeholderValues, boolean includeSources, String applicationName,
+    Describer(RuleRegistry registry, ExpressionAnalyzers analyzers, PlaceholderFilter placeholderValues, PlaceholderFilter unmasked, boolean includeSources, String applicationName,
               String ruliiVersion, List<ProblemCheck> checks, BeanSource beanSource) {
         super();
         this.registry = registry;
-        this.expressions = new Expressions(analyzers, placeholderValues);
+        this.expressions = new Expressions(analyzers, placeholderValues, unmasked);
         this.placeholderValues = placeholderValues != null;
         this.includeSources = includeSources;
         this.applicationName = applicationName;
@@ -171,7 +176,7 @@ final class Describer {
             else if (runnable instanceof RuleSet<?> ruleSet) artifacts.put(id, ruleSet(id, ruleSet, registered));
             else if (runnable instanceof RuleFlow<?> ruleFlow) artifacts.put(id, ruleFlow(id, ruleFlow, registered));
         } catch (RuntimeException e) {
-            artifacts.put(id, new Artifact(id, safeName(runnable, id), typeOf(runnable), ArtifactKind.UNKNOWN, registered,
+            artifacts.put(id, new Artifact(id, safeName(runnable, id), typeOf(runnable), ArtifactKind.UNKNOWN, null, registered,
                     null, null, null, null, null, null, List.of(), null, null, null, null));
             undescribable(id, e);
         }
@@ -183,7 +188,7 @@ final class Describer {
         Class<?> ruleClass = def.getRuleClass();
         RuleBody body = ruleBody(rule);
 
-        return new Artifact(id, rule.getName(), ArtifactType.RULE, body.kind(), registered,
+        return new Artifact(id, rule.getName(), ArtifactType.RULE, body.kind(), Sources.formatOf(sourceDefinition), registered,
                 Sources.packageOf(sourceDefinition, body.kind() == ArtifactKind.RULE_CLASS ? ruleClass : null),
                 Expressions.blankToNull(def.getDescription()), def.getCategory(), def.getTags(), source(sourceDefinition),
                 includeSources && body.kind() == ArtifactKind.RULE_CLASS ? ruleClass.getName() : null,
@@ -252,7 +257,7 @@ final class Describer {
         if (target instanceof ValueValidationRule && target.getClass().getName().startsWith(PREDEFINED_PACKAGE)) {
             return ArtifactKind.PREDEFINED_VALIDATOR;
         }
-        if (Sources.isXml(source)) return ArtifactKind.XML_SCRIPT;
+        if (Sources.isFile(source)) return ArtifactKind.XML_SCRIPT;
         Class<?> ruleClass = def.getRuleClass();
         if (ruleClass != null && !def.isInline() && !Rulii.isInternalClass(ruleClass)) return ArtifactKind.RULE_CLASS;
         return ArtifactKind.JAVA_BUILDER;
@@ -341,10 +346,12 @@ final class Describer {
     private Artifact ruleSet(String id, RuleSet<?> ruleSet, boolean registered) {
         RuleSetDefinition def = ruleSet.getDefinition();
         SourceDefinition sourceDefinition = def.getSource();
-        ArtifactKind kind = Sources.isXml(sourceDefinition) ? ArtifactKind.XML : ArtifactKind.JAVA_BUILDER;
+        ArtifactKind kind = Sources.isFile(sourceDefinition) ? ArtifactKind.XML : ArtifactKind.JAVA_BUILDER;
 
+        // The rows of a decision table are rules when it runs; here they are the table's, not artifacts.
+        DecisionTableDetails table = ruleSet instanceof DecisionTable t ? new DecisionTables(expressions, includeSources).describe(t) : null;
         List<String> members = new ArrayList<>();
-        List<Rule> rules = ruleSet.getRules();
+        List<Rule> rules = table != null ? List.of() : ruleSet.getRules();
         for (int i = 0; i < rules.size(); i++) {
             String path = "members[" + i + "]";
             String memberId = idOfInstance(rules.get(i), id + "/" + path);
@@ -357,10 +364,10 @@ final class Describer {
                 expressions.hook(ruleSet.getInitializer()), expressions.hook(ruleSet.getStopCondition()),
                 expressions.hook(ruleSet.getFinalizer()), expressions.hook(ruleSet.getResultExtractor()),
                 expressions.hook(ruleSet.getErrorHandler()), resultTypeName(def.getResolvedResultType()),
-                resultTypeOrigin(def.getResolvedResultType()), members);
+                resultTypeOrigin(def.getResolvedResultType()), members, table);
 
-        return new Artifact(id, ruleSet.getName(), ArtifactType.RULESET, kind, registered,
-                Sources.packageOf(sourceDefinition, null), Expressions.blankToNull(ruleSet.getDescription()),
+        return new Artifact(id, ruleSet.getName(), ArtifactType.RULESET, kind, Sources.formatOf(sourceDefinition), registered,
+                Sources.packageOf(sourceDefinition, null), Expressions.blankToNull(def.getDescription()),
                 def.getCategory(), def.getTags(),
                 source(sourceDefinition), null, inputParameters(def.getInputParameters(), def.isValidating()),
                 null, null, details, null);
@@ -369,7 +376,7 @@ final class Describer {
     private Artifact ruleFlow(String id, RuleFlow<?> ruleFlow, boolean registered) {
         RuleFlowDefinition def = ruleFlow.getDefinition();
         SourceDefinition sourceDefinition = def.getSource();
-        ArtifactKind kind = Sources.isXml(sourceDefinition) ? ArtifactKind.XML : ArtifactKind.JAVA_BUILDER;
+        ArtifactKind kind = Sources.isFile(sourceDefinition) ? ArtifactKind.XML : ArtifactKind.JAVA_BUILDER;
 
         CommandMapper mapper = new CommandMapper(this, expressions, id);
         List<Command> commands = mapper.map(def.getCommands(), "commands");
@@ -379,7 +386,7 @@ final class Describer {
                 expressions.mapFunction(def.getReturning()), resultTypeName(def.getResolvedResultType()),
                 resultTypeOrigin(def.getResolvedResultType()));
 
-        return new Artifact(id, ruleFlow.getName(), ArtifactType.RULEFLOW, kind, registered,
+        return new Artifact(id, ruleFlow.getName(), ArtifactType.RULEFLOW, kind, Sources.formatOf(sourceDefinition), registered,
                 Sources.packageOf(sourceDefinition, null), Expressions.blankToNull(def.getDescription()),
                 def.getCategory(), def.getTags(),
                 source(sourceDefinition), null, inputParameters(def.getInputParameters(), false), null, null, null, details);
@@ -472,6 +479,28 @@ final class Describer {
         return new ArrayList<>(packages.values());
     }
 
+    /**
+     * What a decision table reads: the bindings of its inputs, and what its script cells read. A cell reads an input
+     * by the column's name, which is the table's own while it runs, not a binding of the caller.
+     */
+    private static void tableReads(DecisionTableDetails table, Set<String> reads, Set<String> writes) {
+        Set<String> columns = new TreeSet<>();
+        for (TableInput input : table.inputs()) {
+            columns.add(input.name());
+            if (input.binding() != null) reads.add(root(input.binding()));
+        }
+
+        for (TableRow row : table.rows()) {
+            for (List<TableCell> cells : List.of(row.inputs(), row.outputs())) {
+                for (TableCell cell : cells) {
+                    if (cell.expression() == null) continue;
+                    cell.expression().reads().stream().map(Describer::root).filter(name -> !columns.contains(name)).forEach(reads::add);
+                    cell.expression().writes().forEach(path -> writes.add(root(path)));
+                }
+            }
+        }
+    }
+
     private List<BindingUsage> bindings(List<Artifact> artifacts) {
         Map<String, Set<String>> readBy = new TreeMap<>();
         Map<String, Set<String>> writtenBy = new TreeMap<>();
@@ -492,6 +521,10 @@ final class Describer {
             for (Expression expression : expressionsOf(artifact)) {
                 expression.reads().forEach(path -> reads.add(root(path)));
                 expression.writes().forEach(path -> writes.add(root(path)));
+            }
+
+            if (artifact.ruleSet() != null && artifact.ruleSet().decisionTable() != null) {
+                tableReads(artifact.ruleSet().decisionTable(), reads, writes);
             }
 
             if (artifact.rule() != null) {
@@ -553,6 +586,10 @@ final class Describer {
         if (artifact.ruleSet() != null) {
             RuleSetDetails rs = artifact.ruleSet();
             add(result, rs.preCondition(), rs.initializer(), rs.stopCondition(), rs.finalizer(), rs.resultExtractor(), rs.errorHandler());
+            if (rs.decisionTable() != null) {
+                rs.decisionTable().inputs().forEach(i -> add(result, i.expression()));
+                rs.decisionTable().outputs().forEach(o -> { if (o.defaultCell() != null) add(result, o.defaultCell().expression()); });
+            }
         }
         if (artifact.ruleFlow() != null) {
             RuleFlowDetails flow = artifact.ruleFlow();

@@ -4,7 +4,7 @@ import {glyph, icon} from '../../components/icons.js';
 import {breadcrumb, card, tagChips} from '../../components/common.js';
 import {plainTokens} from '../../components/expression.js';
 import {routes} from '../../routing/router.js';
-import {isCompiled, kindShort, plural, typeLabel} from '../../descriptor/format.js';
+import {isCompiled, kindShort, plural, typeLabel, TYPE_ORDER} from '../../descriptor/format.js';
 
 /**
  * A category: its sub-categories, the artifacts in it (a rule shown here through its rule set
@@ -20,7 +20,7 @@ class RxCategory extends RxElement {
         const levels = node.path.split('/');
         const crumbs = [{text: 'Categories', href: routes.overview()}];
         levels.forEach((name, i) => crumbs.push(i === levels.length - 1 ? {text: name} : {text: name, href: routes.category(levels.slice(0, i + 1).join('/'))}));
-        const groups = ['ruleflow', 'ruleset', 'rule'].map(t => ({type: t, items: node.artifacts.filter(a => a.type === t)})).filter(g => g.items.length);
+        const groups = TYPE_ORDER.map(t => ({type: t, items: node.artifacts.filter(a => a.type === t)})).filter(g => g.items.length);
         const tags = tagsOf(node);
         return html`<div class="rx-page">
             <div class="rx-page-head">
@@ -62,7 +62,7 @@ function subtitle(node) {
 }
 
 function counted(totals) {
-    return ['ruleflow', 'ruleset', 'rule'].filter(t => totals[t]).map(t => plural(totals[t], typeLabel(t).toLowerCase(), typeLabel(t, true).toLowerCase())).join(', ');
+    return TYPE_ORDER.filter(t => totals[t]).map(t => plural(totals[t], typeLabel(t).toLowerCase(), typeLabel(t, true).toLowerCase())).join(', ');
 }
 
 /** The tags in a category and below it, with how many artifacts carry each, most first. */

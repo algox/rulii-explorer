@@ -47,11 +47,38 @@ public final class ExpressionAnalyzers {
     }
 
     /**
-     * The analyzers the explorer ships with: plain English for SpEL ({@code el}), JavaScript
-     * ({@code js}), and a binding scan (reads and writes, no translation) for Java.
+     * The analyzers the explorer ships with: plain English for SpEL ({@code el}), JavaScript ({@code js})
+     * and Java ({@code java}), and a binding scan (reads and writes, no translation) behind them. SpEL needs
+     * spring-expression on the class path; without it SpEL scripts get the binding scan.
      */
     public static ExpressionAnalyzers defaults() {
-        return new ExpressionAnalyzers(List.of(new SpelExpressionAnalyzer(), new JsExpressionAnalyzer(), new JavaExpressionAnalyzer(), new BindingScanAnalyzer()));
+        List<ExpressionAnalyzer> result = new ArrayList<>();
+        if (isSpelPresent()) result.add(Spel.analyzer());
+        result.add(new JsExpressionAnalyzer());
+        result.add(new JavaExpressionAnalyzer());
+        result.add(new BindingScanAnalyzer());
+        return new ExpressionAnalyzers(result);
+    }
+
+    private static boolean isSpelPresent() {
+        try {
+            Class.forName("org.springframework.expression.spel.standard.SpelExpressionParser", false, ExpressionAnalyzers.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Loaded only when spring-expression is there: the one class here that leads to it. */
+    private static final class Spel {
+
+        private Spel() {
+            super();
+        }
+
+        static ExpressionAnalyzer analyzer() {
+            return new SpelExpressionAnalyzer();
+        }
     }
 
     /**

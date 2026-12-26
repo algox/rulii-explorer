@@ -1,4 +1,4 @@
-import {expressionsOf, isCompiled, isScript, joinWords, numberWord, plainText, plural, resultOf, shortType, targetName, walkCommands} from './format.js';
+import {compositeParts, fileFormat, formatLabel, expressionsOf, isCompiled, isOpaque, isScript, joinParts, joinWords, numberWord, plainText, plural, resultOf, shortType, targetName, walkCommands, columnLabel, typeLabel} from './format.js';
 
 /**
  * The one-sentence summaries shown in Newsreader italic on every detail page, and the problem
@@ -64,6 +64,7 @@ export function artifactSummary(artifact, index) {
     switch (artifact.type) {
         case 'rule': return ruleSummary(artifact);
         case 'ruleset': return ruleSetSummary(artifact);
+        case 'decisiontable': return tableSummary(artifact);
         case 'ruleflow': return flowSummary(artifact, index);
         default: return '';
     }
@@ -101,10 +102,68 @@ function ruleSetSummary(a) {
     return text;
 }
 
+/** Which matching rows decide, in words. */
+export function hitPolicyText(policy) {
+    return {first: 'The first one that matches decides.', unique: 'Only one may match.', collect: 'Every one that matches counts.'}[policy] || '';
+}
+
+/** "Looks at customer tier and order total, and gives the fee and the days. ..." */
+function tableSummary(a) {
+    const t = a.ruleSet.decisionTable;
+    const some = (list, n) => list.length > n ? list.length + ' inputs' : joinWords(list.map(c => columnLabel(c.name)));
+    return 'Looks at ' + some(t.inputs, 6) + ' and gives ' + joinWords(t.outputs.map(c => 'the ' + columnLabel(c.name))) + '. '
+        + {first: 'The first of its ' + plural(t.rows.length, 'row') + ' that matches decides.', unique: 'Only one of its ' + plural(t.rows.length, 'row') + ' may match.', collect: 'Every one of its ' + plural(t.rows.length, 'row') + ' that matches counts.'}[t.hitPolicy];
+}
+
+/**
+ * Whether a token of a literal cell goes on with the text of the one before it, as in `X-${part}-Y`: between two values
+ * of a cell there is always a word.
+ */
+export function insideText(tokens) {
+    const value = t => !!t && (t.t === 'literal' || t.t === 'placeholder');
+    return i => value(tokens[i - 1]) && value(tokens[i]);
+}
+
+/** A decision table cell as text: in words when the descriptor has them; '' for an empty one. */
+export function cellText(cell) {
+    const own = (tokens, placeholders, inside = () => false) => tokens.map((t, i) => {
+        const text = () => {
+            if (t.t !== 'placeholder') return t.text;
+            const p = (placeholders || []).find(x => x.key === t.key) || {};
+            return p.value != null ? p.value : p.hidden || t.defaultValue == null ? t.key : t.defaultValue + (inside(i) || inside(i + 1) ? '' : ' by default');
+        };
+        return (i && !inside(i) ? ' ' : '') + text();
+    }).join('');
+    if (!cell || cell.any) return '';
+    const e = cell.expression;
+    if (e && isOpaque(e)) return 'what compiled code says';
+    if (e && e.kind === 'composite') return joinParts(compositeParts(e).map(p => typeof p === 'string' ? p : isOpaque(p) ? 'compiled code' : cellText({text: p.text, expression: p})));
+    if (e) return e.plain && e.plain.complete && e.plain.tokens.length ? own(e.plain.tokens, e.placeholders) : cell.text;
+    return cell.plain ? own(cell.plain, cell.placeholders, insideText(cell.plain)) : cell.text || '';
+}
+
+/** A row as a sentence, in parts: "When tier is GOLD and total is 50 to under 100, the fee is 2.50 and days is 3." */
+export function rowSentence(table, row) {
+    const parts = [];
+    const add = (text, strong = false) => parts.push({text, strong});
+    const list = (items) => items.forEach(([name, value, how], i) => {
+        if (i) add(i === items.length - 1 ? ' and ' : ', ');
+        add(name + how);
+        add(value, true);
+    });
+    const when = table.inputs.map((c, i) => [columnLabel(c.name), row.inputs[i]]).filter(([, c]) => !c.any)
+        .map(([name, c]) => c.expression ? [name, cellText(c), ' passes '] : [name, cellText(c), ' is ']);
+    add(when.length ? 'When ' : 'Always, the ');
+    if (when.length) { list(when); add(', the '); }
+    list(table.outputs.map((c, j) => [columnLabel(c.name), cellText(row.outputs[j]) || 'nothing', ' is ']));
+    add('.');
+    return parts;
+}
+
 function flowSummary(a, index) {
     const f = a.ruleFlow || {commands: []};
     let steps = 0;
-    const runs = {ruleset: 0, rule: 0, unknown: 0};
+    const runs = {ruleset: 0, decisiontable: 0, rule: 0, unknown: 0};
     walkCommands(f.commands, (c) => {
         steps++;
         if ((c.type === 'run' || c.type === 'async-run' || c.type === 'apply') && c.target) {
@@ -115,6 +174,7 @@ function flowSummary(a, index) {
     });
     const what = [];
     if (runs.ruleset) what.push(plural(runs.ruleset, 'rule set'));
+    if (runs.decisiontable) what.push(plural(runs.decisiontable, 'decision table'));
     if (runs.rule) what.push(plural(runs.rule, 'rule'));
     if (runs.unknown) what.push(plural(runs.unknown, 'step looked up by name', 'steps looked up by name'));
     let text = plural(steps, 'step') + (what.length ? ', running ' + joinWords(what) : '');
@@ -132,13 +192,6 @@ export function bindingSummary(usage) {
     return text;
 }
 
-/** The overview subtitle. */
-export function overviewSubtitle(index) {
-    const c = index.counts;
-    return plural(c.rule, 'rule') + ', ' + plural(c.ruleset, 'rule set') + ' and ' + plural(c.ruleflow, 'rule flow')
-        + ' across ' + plural(c.packages, 'package') + ', read straight from the running application.';
-}
-
 /** The problems page headline. */
 export function problemsHeadline(counts) {
     if (!counts.total) return 'Nothing needs attention.';
@@ -153,11 +206,11 @@ export function problemsHeadline(counts) {
 export function kindCaption(type, kindCounts) {
     const counts = kindCounts.get(type) || {};
     const names = {
-        'xml-script': ['XML', 'XML'], xml: ['XML', 'XML'], 'predefined-validator': ['validator', 'validators'],
+        xml: ['XML', 'XML'], yaml: ['YAML', 'YAML'], json: ['JSON', 'JSON'], 'predefined-validator': ['validator', 'validators'],
         'rule-class': ['@Rule class', '@Rule classes'], 'java-builder': ['Java builder', 'Java builders'], unknown: ['unknown', 'unknown']
     };
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    if (entries.length === 1 && (entries[0][0] === 'xml' || entries[0][0] === 'xml-script')) return 'All defined in XML';
+    if (entries.length === 1 && ['xml', 'yaml', 'json'].includes(entries[0][0])) return 'All defined in ' + formatLabel(entries[0][0]);
     if (entries.length === 1 && entries[0][0] === 'java-builder') return 'All built in Java';
     return entries.map(([kind, n]) => n + ' ' + (names[kind] || [kind, kind])[n === 1 ? 0 : 1]).join(' · ');
 }
@@ -196,13 +249,15 @@ export function problemExplanation(problem, index) {
         case 'MISSING_DESCRIPTION':
             return {
                 why: 'Readers see only its name.',
-                fix: a && a.kind === 'rule-class' ? 'Add @Description to the class to say what it checks.' : a && a.source && a.source.type === 'xml' ? 'Add a description attribute in the XML.' : 'Add a description in the builder.'
+                fix: a && a.kind === 'rule-class' ? 'Add @Description to the class to say what it checks.' : fileFormat(a) ? {xml: 'Add a description attribute in the XML.', yaml: 'Add a description to it in the YAML file.', json: 'Add a description to it in the JSON file.'}[fileFormat(a)] : 'Add a description in the builder.'
             };
         case 'UNCATEGORISED':
             return {
                 why: 'This application files its rules by category, and ' + name + ' has none, so it sits under Uncategorised.',
                 fix: a && a.kind === 'rule-class' ? 'Add @Category to the class, for example @Category("Pricing").'
-                    : a && a.source && a.source.type === 'xml' ? 'Add a category attribute in the XML, or <r:defaults category="…"/> for the whole file.'
+                    : fileFormat(a) ? {xml: 'Add a category attribute in the XML, or <r:defaults category="…"/> for the whole file.',
+                        yaml: 'Add a category to it in the YAML file, or defaults: { category: … } for the whole file.',
+                        json: 'Add a category to it in the JSON file, or "defaults": { "category": "…" } for the whole file.'}[fileFormat(a)]
                     : 'Add .category("…") in the builder.'
             };
         case 'UNDESCRIBABLE':
@@ -317,7 +372,7 @@ export function boundResultType(target, index) {
 function targetCaption(target, index) {
     if (!target) return '';
     const a = target.kind === 'instance' && target.id ? index.byId.get(target.id) : null;
-    const type = a ? (a.type === 'ruleset' ? 'rule set' : a.type === 'ruleflow' ? 'rule flow' : 'rule') : (target.kind === 'by-class' ? 'class' : 'name');
+    const type = a ? typeLabel(a.type).toLowerCase() : (target.kind === 'by-class' ? 'class' : 'name');
     const how = target.resolution === 'unresolved' ? 'unresolved' : target.resolution === 'direct' ? 'direct' : target.resolution === 'by-name' ? 'by name' : target.resolution === 'by-class' ? 'by class' : '';
     return a ? type + (how ? ' · ' + how : '') : (target.kind === 'by-class' ? 'by class' : 'by name') + (how === 'unresolved' ? ' · unresolved' : '');
 }
@@ -434,13 +489,6 @@ function beanDeclarationsCount(bean) {
         if (e.returnValue) members += count(e.returnValue);
     }
     return {members, own: count(bean)};
-}
-
-/** The Beans overview subtitle. */
-export function beansOverviewSubtitle(beans) {
-    const c = beans.counts;
-    return plural(c.beans, 'bean') + ' carrying ' + plural(c.constraints, 'constraint') + ' in ' + plural(c.packages, 'package')
-        + ', read through the application’s own validator. Rules the beans run live in the Rules section; nothing here is a registry artifact.';
 }
 
 /** The constraints stat caption: "15 Jakarta · 1 rulii · 2 @Expr · 1 @Validate". */

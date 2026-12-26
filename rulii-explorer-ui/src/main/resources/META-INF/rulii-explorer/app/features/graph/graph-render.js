@@ -1,3 +1,4 @@
+import {TABLE_GLYPH} from '../../components/icons.js';
 import {roundedPath} from '../../graph-engine/layout.js';
 import {clipText, FONT_CAPTION, FONT_NAME} from '../../graph-engine/vendor.js';
 import {groupLabel} from './graph-model.js';
@@ -102,6 +103,7 @@ export function renderDependencyGraph({d3, graph, layout, index, grouped, select
             g.append('rect').attr('class', 'rx-gnode-ring').attr('x', -4).attr('y', -4).attr('width', w + 8).attr('height', boxH + 8).attr('rx', pill ? 19 : 12);
             g.append('rect').attr('class', 'rx-gbox').attr('width', w).attr('height', boxH).attr('rx', pill ? 15 : 8);
             if (pill) g.append('polygon').attr('class', 'rx-gglyph').attr('points', hex(15, 15));
+            else if (n.type === 'decisiontable') g.append('path').attr('class', 'rx-gglyph').attr('d', TABLE_GLYPH).attr('transform', 'translate(14 12)');
             else g.append('rect').attr('class', 'rx-gglyph').attr('x', 14).attr('y', 12).attr('width', 12).attr('height', 12).attr('rx', 3);
             const textW = w - 34 - 12 - (n.problem ? 12 : 0);
             g.append('text').attr('class', 'rx-gname').attr('x', 34).attr('y', boxH / 2 + 4.5).text(clipText(n.name, textW, FONT_NAME));

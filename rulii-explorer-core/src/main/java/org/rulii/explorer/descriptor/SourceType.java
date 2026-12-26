@@ -20,7 +20,8 @@ package org.rulii.explorer.descriptor;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
- * Where an artifact was declared: an XML file or Java code.
+ * Where an artifact was declared: a rule file ({@code xml}, whatever its format; {@link Artifact#format()} says
+ * which) or Java code.
  *
  * @author Algorithmx Development Team
  * @since 1.0

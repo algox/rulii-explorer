@@ -37,6 +37,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.rulii.explorer.builder.PlaceholderFilter.MASK;
 
 /**
  * {@code rulii.explorer.placeholders.show-values=always}: the descriptor carries the values the
@@ -84,13 +85,14 @@ class PlaceholderValuesTest {
         assertTrue(descriptor.application().placeholderValues());
 
         Artifact rule = descriptor.artifacts().stream().filter(a -> a.id().equals("thresholdRule")).findFirst().orElseThrow();
-        assertEquals(SOURCE, rule.rule().given().text(), "the script stays as written");
+        assertEquals(SOURCE.replace(":1000}", ":" + MASK + "}").replace(":0.10}", ":" + MASK + "}").replace(":0}", ":" + MASK + "}"),
+                rule.rule().given().text(), "as written, except for the defaults of masked keys");
         List<Placeholder> placeholders = rule.rule().given().placeholders();
         assertEquals(List.of(
                 new Placeholder("order.minTotal", "100", "150", null),
-                new Placeholder("vendor.secretLimit", "1000", null, Boolean.TRUE),
-                new Placeholder("pricing.vipDiscount", "0.10", null, Boolean.TRUE),
-                new Placeholder("risk.band", "0", null, Boolean.TRUE),
+                new Placeholder("vendor.secretLimit", MASK, null, Boolean.TRUE),
+                new Placeholder("pricing.vipDiscount", MASK, null, Boolean.TRUE),
+                new Placeholder("risk.band", MASK, null, Boolean.TRUE),
                 new Placeholder("customer.minAge", "18", "18", null)), placeholders);
 
         String json = DescriptorJson.toJson(descriptor);

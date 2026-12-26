@@ -121,7 +121,7 @@ export function compiledBody(a, host) {
 }
 
 function compiledNote(ruleClass = false) {
-    return html`<div class="rx-note rx-note-info">${icon('info', {size: 16})}<p>The body of ${ruleClass ? 'a method' : 'a lambda'} can’t be read while the application runs. The explorer shows what rulii knows for certain (its name, description, signature and parameters) and never guesses the rest. To show the logic here, define the rule in XML with a script expression.</p></div>`;
+    return html`<div class="rx-note rx-note-info">${icon('info', {size: 16})}<p>The body of ${ruleClass ? 'a method' : 'a lambda'} can’t be read while the application runs. The explorer shows what rulii knows for certain (its name, description, signature and parameters) and never guesses the rest. To show the logic here, define the rule in a rule file (XML, YAML or JSON) with a script expression.</p></div>`;
 }
 
 export function parametersCard(a) {

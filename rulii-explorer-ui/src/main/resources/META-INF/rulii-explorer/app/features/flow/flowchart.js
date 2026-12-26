@@ -1,3 +1,4 @@
+import {TABLE_GLYPH} from '../../components/icons.js';
 import {html, nothing} from 'lit';
 import {RxElement, keyIsFree, noDialogOpen} from '../../components/base.js';
 import {GraphStage} from '../../graph-engine/stage.js';
@@ -185,6 +186,7 @@ export function renderFlowchart({d3, model, layout, index, selected, problems, o
             let x = 24;
             if (n.kind === 'handler' || n.kind === 'global') x = 12;
             else if (n.targetType === 'ruleset') g.append('rect').attr('class', 'rx-fglyph').attr('x', 13).attr('y', h / 2 - 6).attr('width', 12).attr('height', 12).attr('rx', 3);
+            else if (n.targetType === 'decisiontable') g.append('path').attr('class', 'rx-fglyph').attr('d', TABLE_GLYPH).attr('transform', `translate(13 ${h / 2 - 6})`);
             else if (n.targetType === 'ruleflow') g.append('polygon').attr('class', 'rx-fglyph').attr('points', hex(19, h / 2));
             else if (n.targetType === 'rule' || n.resolution === 'unresolved') g.append('circle').attr('class', 'rx-fglyph').attr('cx', 19).attr('cy', h / 2).attr('r', 5.5);
             else if (pill) x = 24;

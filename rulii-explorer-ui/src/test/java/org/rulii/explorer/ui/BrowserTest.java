@@ -40,9 +40,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
+import java.util.regex.Matcher;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,6 +62,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class BrowserTest {
 
     private static final Path UI = Path.of("src", "main", "resources", "META-INF", "rulii-explorer");
+    /** The page as released with 1.2.0; the build unpacks it. */
+    private static final Path OLD_UI = Path.of("target", "page-1.2.0", "META-INF", "rulii-explorer");
     private static final Path TESTS = Path.of("src", "test", "resources", "browser");
     private static final Path GOLDEN = Path.of("..", "rulii-explorer-demo", "src", "test", "resources", "golden", "order-service.json");
     private static final Path OUT = Path.of("target", "screens");
@@ -301,6 +305,15 @@ class BrowserTest {
                 screen("rule-java", "ok", "/rule/ExpressShippingRule", ".rx-summary", true),
                 screen("rule-java-builder", "ok", "/rule/backorderRule", ".rx-summary", false),
                 screen("ruleset", "ok", "/ruleset/orderValidationRules", ".rx-members", true),
+                screen("decision-table", "ok", "/decisiontable/shippingFee", ".rx-dt", true),
+                screen("decision-table-open", "ok", "/decisiontable/shippingFee?row=2", ".rx-dt-detail", true),
+                screen("decision-table-raw", "ok", "/decisiontable/shippingFee", ".rx-dt", false, p -> { p.click(".rx-dt-bar .rx-seg button:nth-child(2)"); p.waitForSelector(".rx-dt-as-written"); }),
+                screen("decision-table-rows-file", "ok", "/decisiontable/salesTax", ".rx-dt", false),
+                screen("decision-table-wide", "tables", "/decisiontable/creditPricing", ".rx-dt-wide", true),
+                screen("decision-table-large", "tables", "/decisiontable/postalZones", ".rx-dt", false),
+                screen("decision-table-long-cells", "longcells", "/decisiontable/surcharge", ".rx-dt", true),
+                screen("flowchart-tables", "ok", "/ruleflow/checkoutQuoteFlow", ".rx-fnode", false),
+                screen("graph-focus-table", "ok", "/graph?focus=checkoutQuoteFlow", ".rx-gnode", false),
                 screen("flow-outline", "ok", "/ruleflow/orderProcessingFlow?view=outline", ".rx-outline", true),
                 screen("flow-step", "ok", "/ruleflow/nightlyRepriceFlow?view=outline&step=commands%5B1%5D.body%5B1%5D", ".rx-step[aria-selected]", false),
                 screen("flowchart", "ok", "/ruleflow/orderProcessingFlow", ".rx-fnode", true),
@@ -359,6 +372,162 @@ class BrowserTest {
     }
 
     /**
+     * A click in the sidebar leaves the sidebar as it is, whatever is clicked; arriving from elsewhere opens the
+     * artifact's category and shows it there.
+     */
+    @Test
+    void sidebarStaysPutWhenClicked() {
+        try (BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1440, 800))) {
+            Page page = context.newPage();
+            List<String> errors = watch(page);
+            page.navigate(base + "/case/ok/#/");
+            page.waitForSelector(".rx-stats");
+            page.click(".rx-sidebar .rx-nav-row-folder"); // All rules
+            for (String route : List.of("ruleflow/orderProcessingFlow", "ruleset/pricingRules", "decisiontable/salesTax", "rule/VipDiscountRule")) {
+                String row = ".rx-sidebar a[href='#/" + route + "']";
+                page.locator(row).last().scrollIntoViewIfNeeded();
+                double before = page.locator(row).last().boundingBox().y;
+                page.locator(row).last().click();
+                page.waitForFunction("r => document.querySelector(\".rx-sidebar a[aria-current='page']\")?.getAttribute('href') === '#/' + r", route);
+                page.waitForTimeout(150);
+                assertEquals(before, page.locator(row).last().boundingBox().y, 1, route + " stays under the pointer");
+                assertEquals(0, page.locator(".rx-nav-row-cat[aria-expanded='true']").count(), route + " opens no category");
+            }
+            String inView = "() => { const s = document.querySelector('.rx-sidebar').getBoundingClientRect(); const e = document.querySelector('.rx-sidebar .rx-nav-row-child[aria-current=\"page\"]'); if (!e) return false; const r = e.getBoundingClientRect(); return r.top >= s.top && r.bottom <= s.bottom; }";
+            page.navigate(base + "/case/ok/#/rule/LoyaltyPointsRule"); // an address, with the sidebar scrolled down
+            page.waitForFunction(inView);
+            assertEquals("true", page.getAttribute(".rx-nav-row-cat[href='#/category/Pricing/Loyalty']", "aria-expanded"));
+            page.click("a.rx-used-row"); // a link on the page: its rule set
+            page.waitForFunction("() => location.hash === '#/ruleset/loyaltyRules'");
+            page.waitForFunction(inView);
+            assertEquals(List.of(), errors, "console errors");
+        }
+    }
+
+    /**
+     * The decision table page (1.3): rows open by mouse and keyboard without moving a column, the filter and "Show all"
+     * reach every row, an address opens a row, Raw shows what was typed, and the results of a wide table stay in view.
+     */
+    @Test
+    void decisionTablePage() {
+        try (BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1440, 900))) {
+            Page page = context.newPage();
+            List<String> errors = watch(page);
+            page.navigate(base + "/case/tables/#/decisiontable/shippingFee");
+            page.waitForSelector(".rx-dt");
+            String columns = "() => [...document.querySelectorAll('.rx-dt thead th')].map(t => Math.round(t.getBoundingClientRect().left)).join()";
+            Object before = page.evaluate(columns);
+            assertEquals(0, page.locator(".rx-dt-detail").count(), "nothing is open at first");
+            page.click("tr[data-row='3']");
+            page.waitForSelector(".rx-dt-detail");
+            assertTrue(page.textContent(".rx-dt-words").contains("50 to under 100"), page.textContent(".rx-dt-words"));
+            assertTrue(page.textContent(".rx-dt-src").contains("Line "), page.textContent(".rx-dt-src"));
+            assertEquals(before, page.evaluate(columns), "opening a row moves no column");
+            page.focus("tr[data-row='1'] button");
+            page.keyboard().press("Enter");
+            page.waitForFunction("() => document.querySelectorAll('.rx-dt-detail').length === 2");
+            page.click("tr[data-row='3']");
+            page.waitForFunction("() => document.querySelectorAll('.rx-dt-detail').length === 1");
+            assertEquals(0, page.locator(".rx-dt-filter").count(), "a short table needs no filter");
+            page.click(".rx-dt-bar .rx-seg button:nth-child(2)");
+            page.waitForSelector(".rx-dt-as-written");
+            assertTrue(page.innerText("tr[data-row='2']").contains(">= ${shipping.freeOver:100}"), page.innerText("tr[data-row='2']"));
+            page.click(".rx-dt-bar .rx-seg button:nth-child(1)");
+            // The palette leads from what a row says to the row
+            page.keyboard().press("Control+k");
+            page.waitForSelector(".rx-palette[open]");
+            page.keyboard().type("heavy parcels");
+            page.waitForSelector(".rx-option");
+            page.keyboard().press("Enter");
+            page.waitForSelector("tr[data-row='6'][data-open]");
+            assertTrue(page.url().endsWith("?row=6"), page.url());
+            assertEquals("rules/order/shipping.yaml", page.innerText(".rx-dt-file").trim(), "one file, named once");
+            // Rows in a file of their own: the file that declares the table, and theirs
+            page.navigate(base + "/case/tables/#/decisiontable/salesTax?row=5");
+            page.waitForSelector("tr[data-row='5'][data-open]");
+            assertEquals("rules/pricing/tax.yaml, rows in sales-tax.csv", page.innerText(".rx-dt-file").trim());
+            assertEquals("Line 6 of sales-tax.csv.", page.innerText(".rx-dt-src").trim());
+            // 500 rows: the first 200, a filter over all of them, and all on demand
+            page.navigate(base + "/case/tables/#/decisiontable/postalZones");
+            page.waitForFunction("() => document.querySelectorAll('.rx-dt-row').length === 200");
+            page.fill(".rx-dt-filter input", "10432");
+            page.waitForFunction("() => document.querySelectorAll('.rx-dt-row').length === 1");
+            assertEquals("1 matching row", page.innerText(".rx-dt-bar p").trim());
+            page.fill(".rx-dt-filter input", "nowhere");
+            page.waitForFunction("() => document.querySelector('.rx-dt-more').textContent.includes('No row has that')");
+            page.fill(".rx-dt-filter input", "");
+            page.click(".rx-dt-more button");
+            page.waitForFunction("() => document.querySelectorAll('.rx-dt-row').length === 500");
+            page.navigate(base + "/case/tables/#/decisiontable/postalZones?row=431");
+            page.waitForFunction("() => { const r = document.querySelector(\"tr[data-row='431'][data-open]\"); if (!r) return false; const b = r.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }");
+            // A wide table: the results are in view wherever the conditions are scrolled to
+            page.navigate(base + "/case/tables/#/decisiontable/creditPricing");
+            page.waitForSelector(".rx-dt-wide");
+            String lastResult = "() => { const c = document.querySelector('.rx-dt-scroll').getBoundingClientRect(); return [...document.querySelectorAll(\"tr[data-row='1'] .rx-dt-o\")].every(o => { const b = o.getBoundingClientRect(); return b.left >= c.left && b.right <= c.right + 1; }); }";
+            assertEquals(Boolean.TRUE, page.evaluate(lastResult));
+            page.evaluate("() => { document.querySelector('.rx-dt-scroll').scrollLeft = 700; }");
+            assertEquals(Boolean.TRUE, page.evaluate(lastResult));
+            // A long script or list takes three lines and never widens the table; as written, opening the row shows all of it
+            page.navigate(base + "/case/longcells/#/decisiontable/surcharge");
+            page.waitForSelector(".rx-dt");
+            String fits = "() => { const s = document.querySelector('.rx-dt-scroll'); return s.scrollWidth <= s.clientWidth + 1; }";
+            String lines = "() => Math.round(document.querySelector(\"tr[data-row='1'] .rx-dt-long\").getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector(\"tr[data-row='1'] .rx-dt-long\")).lineHeight))";
+            assertEquals(Boolean.TRUE, page.evaluate(fits), "in words");
+            assertEquals(3, page.evaluate(lines));
+            assertEquals(0, page.locator("tr[data-row='2'] .rx-dt-o .rx-dt-long").count(), "a short cell is left alone");
+            page.click(".rx-dt-bar .rx-seg button:nth-child(2)");
+            page.waitForSelector(".rx-dt-as-written");
+            assertEquals(Boolean.TRUE, page.evaluate(fits), "as written, with a long script in the heading");
+            assertEquals(3, page.evaluate(lines));
+            page.click("tr[data-row='1'] button");
+            page.waitForSelector(".rx-dt-detail");
+            assertTrue((Integer) page.evaluate(lines) > 3, "all of it");
+            page.click(".rx-dt-bar .rx-seg button:nth-child(1)");
+            assertEquals(List.of(), errors, "console errors");
+        }
+    }
+
+    /** An application without decision tables is not offered them. */
+    @Test
+    void withoutDecisionTables() {
+        try (BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1440, 900))) {
+            Page page = context.newPage();
+            for (String scenario : List.of("ok", "notables")) {
+                page.navigate(base + "/case/" + scenario + "/#/graph");
+                page.waitForSelector(".rx-gnode");
+                int expected = scenario.equals("ok") ? 1 : 0;
+                assertEquals(expected, page.locator(".rx-gchip:has-text('Decision tables')").count(), scenario);
+                assertEquals(expected, page.locator(".rx-legend-grid span:has-text('Decision table')").count(), scenario);
+            }
+        }
+    }
+
+    /**
+     * The page of 1.2 opens a descriptor of today (NFR-54): what is new is left out or, for a decision table, shown as the
+     * rule set it also is, without an error.
+     */
+    @Test
+    void thePageOf12OpensTheDescriptorOfToday() {
+        try (BrowserContext context = browser.newContext(new Browser.NewContextOptions().setViewportSize(1440, 900))) {
+            Page page = context.newPage();
+            List<String> errors = watch(page);
+            page.navigate(base + "/old/#/");
+            page.waitForSelector(".rx-stats");
+            assertTrue(page.innerText(".rx-app-name").contains("order-service"));
+            page.navigate(base + "/old/#/ruleset/salesTax");
+            page.waitForSelector("h1:has-text('salesTax')");
+            assertTrue(page.innerText("main").contains("Tax rate by country"), page.innerText("main"));
+            page.navigate(base + "/old/#/ruleflow/checkoutQuoteFlow");
+            page.waitForSelector(".rx-fnode");
+            page.navigate(base + "/old/#/graph");
+            page.waitForSelector(".rx-gnode");
+            page.navigate(base + "/old/#/beans");
+            page.waitForSelector(".rx-bmap");
+            assertEquals(List.of(), errors, "console errors");
+        }
+    }
+
+    /**
      * The Beans section is a separate section (FR-70): the switch appears only with beans, the
      * Rules section renders the same with and without them, and a bean deep link highlights its
      * member.
@@ -382,6 +551,7 @@ class BrowserTest {
             page.waitForSelector(".rx-section-switch");
             assertEquals(sidebarWithout, page.innerText(".rx-sidebar"), "the Rules sidebar does not change because beans exist");
             assertEquals(statsWithout, page.innerText(".rx-stats"), "nor do the Rules counts");
+            assertFalse(page.innerText(".rx-problem-list").contains("tierPolicyRule"), "a bean's problem is not among the rules' problems");
             page.click(".rx-section-switch a[href='#/beans']");
             page.waitForSelector(".rx-bmap");
             assertTrue(page.url().endsWith("#/beans"), page.url());
@@ -549,6 +719,8 @@ class BrowserTest {
             if (path.startsWith("/test/")) { file(exchange, TESTS.resolve(path.substring("/test/".length()))); return; }
             if (path.equals("/actuator/rulii")) { send(exchange, 200, "application/json", golden); return; }
             if (path.startsWith("/rulii-explorer/")) { file(exchange, UI.resolve(path.substring("/rulii-explorer/".length()))); return; }
+            if (path.equals("/old/")) { send(exchange, 200, "text/html; charset=utf-8", Files.readString(OLD_UI.resolve("index.html"))); return; }
+            if (path.startsWith("/old/")) { file(exchange, OLD_UI.resolve(path.substring("/old/".length()))); return; }
             if (path.startsWith("/case/")) {
                 String[] parts = path.substring("/case/".length()).split("/", 2);
                 String scenario = parts[0];
@@ -598,6 +770,9 @@ class BrowserTest {
                 send(exchange, 200, "application/json", golden);
             }
             case "nocategories" -> send(exchange, 200, "application/json", withoutCategories(golden));
+            case "notables" -> send(exchange, 200, "application/json", golden.replace("\"decisionTable\":", "\"later\":"));
+            case "tables" -> send(exchange, 200, "application/json", withBigTables(golden));
+            case "longcells" -> send(exchange, 200, "application/json", withLongCells(golden));
             case "nobeans" -> send(exchange, 200, "application/json", withoutBeans(golden));
             case "beansempty" -> send(exchange, 200, "application/json", withoutBeans(golden).replace("\n  \"problems\": [", "\n  \"beans\": [],\n  \"problems\": ["));
             case "partial" -> send(exchange, 200, "application/json", golden.replace("\"problems\": [",
@@ -613,6 +788,46 @@ class BrowserTest {
         return cut.replaceAll(",?\\s*\\{\\s*\"severity\": \"[a-z]+\",\\s*\"code\": \"[A-Z_]+\",\\s*\"artifact\": \"com\\.acme\\.order\\.model\\.[^\"]*\"[^}]*\\}", "")
                 .replaceAll(",?\\s*\\{\\s*\"from\": \"com\\.acme\\.order\\.model\\.[^\"]*\"[^}]*\\}", "")
                 .replaceAll("\\[\\s*,", "[");
+    }
+
+    /** The golden descriptor with a wide decision table (16 inputs, 4 outputs) and a long one (500 rows). */
+    static String withBigTables(String json) {
+        String head = "{\"id\": \"%1$s\", \"name\": \"%1$s\", \"type\": \"ruleset\", \"kind\": \"xml\", \"format\": \"yaml\", \"registered\": true, \"packageId\": \"rules/pricing\", \"description\": \"%2$s\", \"category\": \"Pricing/Credit\", \"parameters\": [], \"ruleSet\": {\"validating\": false, \"members\": [], \"decisionTable\": {\"hitPolicy\": \"%3$s\", \"noMatch\": \"error\", \"rowsFile\": \"rules/pricing/%1$s.csv\", ";
+        String[] inputs = {"creditScore", "loanToValue", "debtToIncome", "loanAmount", "product", "occupancy", "propertyType", "units", "purpose", "term", "documentation", "firstTimeBuyer", "channel", "lockDays", "escrow", "state"};
+        String[] outputs = {"rateAdjustment", "points", "approval", "reason"};
+        StringBuilder wide = new StringBuilder(head.formatted("creditPricing", "Rate adjustment for a mortgage, by borrower, property and loan.", "unique")).append("\"inputs\": [");
+        for (int i = 0; i < inputs.length; i++) wide.append(i > 0 ? "," : "").append("{\"name\": \"%s\", \"type\": \"%s\", \"binding\": \"%s\"}".formatted(inputs[i], i < 4 ? "java.math.BigDecimal" : "java.lang.String", inputs[i]));
+        wide.append("], \"outputs\": [");
+        for (int j = 0; j < outputs.length; j++) wide.append(j > 0 ? "," : "").append("{\"name\": \"%s\", \"type\": \"%s\"}".formatted(outputs[j], j < 2 ? "java.math.BigDecimal" : "java.lang.String"));
+        wide.append("], \"rows\": [");
+        for (int r = 1; r <= 12; r++) {
+            wide.append(r > 1 ? "," : "").append("{\"number\": ").append(r).append(", \"line\": ").append(r + 1).append(", \"inputs\": [");
+            for (int i = 0; i < inputs.length; i++) {
+                wide.append(i > 0 ? "," : "").append((r + i) % 3 == 0 ? "{\"text\": \"-\", \"any\": true}"
+                        : i < 4 ? "{\"text\": \"[%1$d..%2$d)\", \"plain\": [{\"t\": \"literal\", \"text\": \"%1$d\"}, {\"t\": \"op\", \"text\": \"to under\"}, {\"t\": \"literal\", \"text\": \"%2$d\"}]}".formatted(r * 40, r * 40 + 40)
+                        : "{\"text\": \"%s\"}".formatted(inputs[i].toUpperCase(Locale.ROOT)));
+            }
+            wide.append("], \"outputs\": [{\"text\": \"0.%d\"}, {\"text\": \"%d.00\"}, {\"text\": \"%s\"}, {\"text\": \"Band %d\"}]}".formatted(r * 25, r % 3, r % 2 == 0 ? "REVIEW" : "AUTO", r));
+        }
+        StringBuilder large = new StringBuilder(head.formatted("postalZones", "The delivery zone of a postal code.", "first"))
+                .append("\"inputs\": [{\"name\": \"country\", \"type\": \"java.lang.String\", \"binding\": \"country\"}, {\"name\": \"postalCode\", \"type\": \"java.lang.Integer\", \"binding\": \"postalCode\"}], \"outputs\": [{\"name\": \"zone\", \"type\": \"java.lang.Integer\"}], \"rows\": [");
+        for (int r = 1; r <= 500; r++) large.append(r > 1 ? "," : "").append("{\"number\": %1$d, \"line\": %2$d, \"inputs\": [{\"text\": \"%3$s\"}, {\"text\": \"%4$d\"}], \"outputs\": [{\"text\": \"%5$d\"}]}".formatted(r, r + 1, r % 2 == 0 ? "US" : "CA", 10000 + r, r % 9));
+        return json.replaceFirst("\"artifacts\": \\[", Matcher.quoteReplacement("\"artifacts\": [" + wide + "]}}}," + large + "]}}},"));
+    }
+
+    /** The golden descriptor with a decision table of long cells: a script in words, one that has none, a list, and a script as input. */
+    static String withLongCells(String json) {
+        String words = "ctx.order.total > 100" + " && ctx.customer.lastOrders.total > 50".repeat(9);
+        String unread = "ctx.lookup(ctx.order.id" + ", ctx.customer.address.postalCode.trim()".repeat(12) + ")";
+        String script = "{\"text\": \"= %1$s\", \"expression\": {\"kind\": \"script\", \"language\": \"js\", \"text\": \"%1$s\"%2$s, \"reads\": [], \"writes\": []}}";
+        String plain = ", \"plain\": {\"complete\": true, \"tokens\": [{\"t\": \"op\", \"text\": \"%s\"}]}".formatted("order total is more than 100" + " and the total of the last orders is more than 50".repeat(9));
+        String table = "{\"id\": \"surcharge\", \"name\": \"surcharge\", \"type\": \"ruleset\", \"kind\": \"xml\", \"format\": \"yaml\", \"registered\": true, \"packageId\": \"rules/pricing\", \"description\": \"What is added to an order.\", \"category\": \"Pricing/Credit\", \"parameters\": [], \"ruleSet\": {\"validating\": false, \"members\": [], \"decisionTable\": {\"hitPolicy\": \"first\", \"noMatch\": \"empty\", \"inputs\": ["
+                + "{\"name\": \"order\", \"type\": \"java.lang.String\", \"expression\": {\"kind\": \"script\", \"language\": \"js\", \"text\": \"" + unread + "\", \"reads\": [], \"writes\": []}}, {\"name\": \"country\", \"type\": \"java.lang.String\", \"binding\": \"country\"}],"
+                + " \"outputs\": [{\"name\": \"surcharge\", \"type\": \"java.math.BigDecimal\"}], \"rows\": ["
+                + "{\"number\": 1, \"inputs\": [" + script.formatted(words, plain) + ", {\"text\": \"CA\"}], \"outputs\": [{\"text\": \"5.00\"}]},"
+                + "{\"number\": 2, \"inputs\": [" + script.formatted(unread, "") + ", {\"text\": \"US\"}], \"outputs\": [{\"text\": \"7.50\"}]},"
+                + "{\"number\": 3, \"inputs\": [{\"text\": \"-\", \"any\": true}, {\"text\": \"" + "GB, DE, FR, ES, IT, ".repeat(5) + "NL\"}], \"outputs\": [{\"text\": \"9.00\"}]}]}}}";
+        return json.replaceFirst("\"artifacts\": \\[", Matcher.quoteReplacement("\"artifacts\": [" + table + ","));
     }
 
     /** The golden descriptor as an application that never categorised anything: no categories, no tags, no UNCATEGORISED problems. */

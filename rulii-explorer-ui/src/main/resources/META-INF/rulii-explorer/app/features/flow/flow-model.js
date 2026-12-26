@@ -196,7 +196,7 @@ function firstCommandText(command, index) {
 }
 
 function typeWord(type) {
-    return type === 'ruleset' ? 'RULE SET' : type === 'ruleflow' ? 'RULE FLOW' : 'RULE';
+    return type === 'ruleset' ? 'RULE SET' : type === 'decisiontable' ? 'DECISION TABLE' : type === 'ruleflow' ? 'RULE FLOW' : 'RULE';
 }
 
 function bindWord(kind) {

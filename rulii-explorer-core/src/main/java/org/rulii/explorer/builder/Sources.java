@@ -20,6 +20,7 @@ package org.rulii.explorer.builder;
 import org.rulii.explorer.descriptor.ArtifactKind;
 import org.rulii.explorer.descriptor.PackageKind;
 import org.rulii.explorer.descriptor.Source;
+import org.rulii.explorer.descriptor.SourceFormat;
 import org.rulii.explorer.descriptor.SourceType;
 import org.rulii.model.SourceDefinition;
 
@@ -50,19 +51,24 @@ final class Sources {
         String fileName = clean(definition.getFileName());
         Integer line = definition.getLineNumber();
 
-        if (isXml(definition)) return new Source(SourceType.XML, fileName, line, null, null);
+        if (isFile(definition)) return new Source(SourceType.XML, fileName, line, null, null);
         if (className == null && fileName == null) return null;
         return new Source(SourceType.JAVA, fileName, line, className, methodName);
     }
 
-    /** An XML source has a file and no class. */
-    static boolean isXml(SourceDefinition definition) {
+    /** A rule file, whatever its format: a source with a file and no class. */
+    static boolean isFile(SourceDefinition definition) {
         return definition != null && clean(definition.getClassName()) == null && clean(definition.getFileName()) != null;
+    }
+
+    /** The format of the rule file; null when declared in Java. Known also when sources are hidden. */
+    static SourceFormat formatOf(SourceDefinition definition) {
+        return isFile(definition) ? SourceFormat.of(clean(definition.getFileName())) : null;
     }
 
     /**
      * The package of an artifact: the rule class package, the declaring class package, or the
-     * XML resource folder.
+     * folder of the rule file.
      *
      * @param definition the rulii source; may be null.
      * @param ruleClass  the rule class of a class-based rule; may be null.
@@ -71,7 +77,7 @@ final class Sources {
     static String packageOf(SourceDefinition definition, Class<?> ruleClass) {
         if (ruleClass != null && !Rulii.isInternalClass(ruleClass)) return packageOf(ruleClass.getName());
         if (definition == null) return null;
-        if (isXml(definition)) return folderOf(clean(definition.getFileName()));
+        if (isFile(definition)) return folderOf(clean(definition.getFileName()));
         return packageOf(clean(definition.getClassName()));
     }
 

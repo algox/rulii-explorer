@@ -18,7 +18,13 @@
 package org.rulii.explorer.boot;
 
 import org.junit.jupiter.api.Test;
+import org.rulii.explorer.boot.ui.UiPage;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,5 +44,26 @@ class NotEnabledTest {
                 "nothing is registered without rulii.explorer.enabled=true"));
         runner.withPropertyValues("rulii.explorer.enabled=true")
                 .run(context -> assertEquals(1, context.getBeanNamesForType(DescriptorService.class).length));
+    }
+
+    /** The page comes with the explorer, and the hint an editor shows for the property says so. */
+    @Test
+    void thePageIsOnOnceTheExplorerIs() throws IOException {
+        runner.withPropertyValues("rulii.explorer.enabled=true")
+                .run(context -> assertEquals(1, context.getBeanNamesForType(UiPage.class).length));
+
+        try (InputStream in = getClass().getResourceAsStream("/META-INF/spring-configuration-metadata.json")) {
+            assertNotNull(in, "written by spring-boot-configuration-processor");
+            JsonNode properties = JsonMapper.shared().readTree(in).get("properties");
+            boolean found = false;
+
+            for (JsonNode property : properties) {
+                if (!"rulii.explorer.ui.enabled".equals(property.get("name").asString())) continue;
+                found = true;
+                assertTrue(property.get("defaultValue").asBoolean(), "the page is on unless it is turned off");
+            }
+
+            assertTrue(found);
+        }
     }
 }

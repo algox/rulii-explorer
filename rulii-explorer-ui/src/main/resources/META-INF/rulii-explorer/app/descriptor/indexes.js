@@ -1,4 +1,4 @@
-import {TYPE_ORDER, compareNatural, expressionsOf, walkCommands, sourceText, beanExpressionsOf} from './format.js';
+import {TYPE_ORDER, compareNatural, fileFormat, expressionsOf, walkCommands, sourceText, beanExpressionsOf, zeroCounts} from './format.js';
 
 /**
  * Indexes built once when the descriptor loads (SOLUTION §9.2). Every view reads these; nothing
@@ -6,7 +6,7 @@ import {TYPE_ORDER, compareNatural, expressionsOf, walkCommands, sourceText, bea
  *
  * @typedef {object} Index
  * @property {Map<string, object>} byId
- * @property {{rule: object[], ruleset: object[], ruleflow: object[]}} byType
+ * @property {{rule: object[], ruleset: object[], decisiontable: object[], ruleflow: object[]}} byType
  * @property {Map<string, {pkg: object, artifacts: object[], counts: object, files: Set<string>}>} byPackage
  * @property {object[]} packages           the descriptor's packages in natural order, each with artifact counts
  * @property {Map<string, object[]>} usedBy   references pointing at an artifact (its "used by"), beans' included
@@ -37,8 +37,8 @@ import {TYPE_ORDER, compareNatural, expressionsOf, walkCommands, sourceText, bea
  * @property {string} name                 the last level
  * @property {CategoryNode[]} children
  * @property {object[]} artifacts          directly in this category, flows then sets then rules
- * @property {{rule: number, ruleset: number, ruleflow: number, total: number}} counts   direct
- * @property {{rule: number, ruleset: number, ruleflow: number, total: number}} totals   including sub-categories
+ * @property {{rule: number, ruleset: number, decisiontable: number, ruleflow: number, total: number}} counts   direct
+ * @property {{rule: number, ruleset: number, decisiontable: number, ruleflow: number, total: number}} totals   including sub-categories
  *
  * @typedef {object} Beans
  * @property {object[]} list               the beans, sorted by id
@@ -58,7 +58,7 @@ import {TYPE_ORDER, compareNatural, expressionsOf, walkCommands, sourceText, bea
 
 export function buildIndex(d) {
     const byId = new Map();
-    const byType = {rule: [], ruleset: [], ruleflow: []};
+    const byType = {rule: [], ruleset: [], decisiontable: [], ruleflow: []};
     for (const a of d.artifacts) {
         byId.set(a.id, a);
         (byType[a.type] || (byType[a.type] = [])).push(a);
@@ -67,10 +67,10 @@ export function buildIndex(d) {
 
     // Packages
     const byPackage = new Map();
-    for (const pkg of d.packages) byPackage.set(pkg.id, {pkg, artifacts: [], counts: {rule: 0, ruleset: 0, ruleflow: 0, total: 0}, files: new Set()});
+    for (const pkg of d.packages) byPackage.set(pkg.id, {pkg, artifacts: [], counts: zeroCounts(), files: new Set()});
     for (const a of d.artifacts) {
         const key = a.packageId || '';
-        if (!byPackage.has(key)) byPackage.set(key, {pkg: {id: key, kind: a.source && a.source.type === 'xml' ? 'xml' : 'java'}, artifacts: [], counts: {rule: 0, ruleset: 0, ruleflow: 0, total: 0}, files: new Set()});
+        if (!byPackage.has(key)) byPackage.set(key, {pkg: {id: key, kind: a.source && a.source.type === 'xml' ? 'xml' : 'java'}, artifacts: [], counts: zeroCounts(), files: new Set()});
         const entry = byPackage.get(key);
         entry.artifacts.push(a);
         entry.counts[a.type] = (entry.counts[a.type] || 0) + 1;
@@ -130,7 +130,10 @@ export function buildIndex(d) {
     const kindCounts = new Map();
     for (const type of Object.keys(byType)) {
         const counts = {};
-        for (const a of byType[type]) counts[a.kind] = (counts[a.kind] || 0) + 1;
+        for (const a of byType[type]) {
+            const kind = a.kind === 'xml' || a.kind === 'xml-script' ? fileFormat(a) : a.kind;
+            counts[kind] = (counts[kind] || 0) + 1;
+        }
         kindCounts.set(type, counts);
     }
 
@@ -150,7 +153,7 @@ export function buildIndex(d) {
     return {
         descriptor: d, byId, byType, byPackage, packages, usedBy, uses, bindings, bindingPaths,
         problemsByArtifact, worstByArtifact, problemCounts, problems, undescribed, kindCounts, commandsByPath, categories, beans,
-        counts: {rule: byType.rule.length, ruleset: byType.ruleset.length, ruleflow: byType.ruleflow.length, packages: packages.length}
+        counts: {rule: byType.rule.length, ruleset: byType.ruleset.length, decisiontable: byType.decisiontable.length, ruleflow: byType.ruleflow.length, packages: packages.length}
     };
 }
 
@@ -172,7 +175,7 @@ function buildCategories(artifacts, usedBy) {
     }
     const byPath = new Map();
     const roots = [];
-    const zero = () => ({rule: 0, ruleset: 0, ruleflow: 0, total: 0});
+    const zero = zeroCounts;
     const node = (path) => {
         let n = byPath.get(path);
         if (n) return n;
@@ -192,8 +195,8 @@ function buildCategories(artifacts, usedBy) {
         n.children.sort((x, y) => compareNatural(x.name, y.name));
         sortArtifacts(n.artifacts);
         for (const a of n.artifacts) { n.counts[a.type]++; n.counts.total++; }
-        for (const t of ['rule', 'ruleset', 'ruleflow', 'total']) n.totals[t] = n.counts[t];
-        for (const c of n.children) { finish(c); for (const t of ['rule', 'ruleset', 'ruleflow', 'total']) n.totals[t] += c.totals[t]; }
+        for (const t of [...TYPE_ORDER, 'total']) n.totals[t] = n.counts[t];
+        for (const c of n.children) { finish(c); for (const t of [...TYPE_ORDER, 'total']) n.totals[t] += c.totals[t]; }
     };
     roots.sort((x, y) => compareNatural(x.name, y.name));
     for (const r of roots) finish(r);
@@ -358,7 +361,7 @@ export function beanMember(bean, path) {
     return null;
 }
 
-/** The source files of a package (XML) as short names. */
+/** The rule files of a package as short names. */
 export function packageFiles(entry) {
     return [...entry.files].map(r => sourceText({resource: r}).split('/').pop()).sort(compareNatural);
 }

@@ -17,6 +17,7 @@
  */
 package com.acme.order.scale;
 
+import org.rulii.decisiontable.DecisionTable;
 import org.rulii.model.SourceDefinition;
 import org.rulii.model.action.Action;
 import org.rulii.model.condition.Condition;
@@ -26,6 +27,7 @@ import org.rulii.ruleflow.RuleFlow;
 import org.rulii.ruleset.RuleSet;
 import org.rulii.script.Script;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +46,8 @@ import static org.rulii.model.condition.Conditions.condition;
  *
  * <p>Every rule belongs to at least one rule set; every rule set is run by at least one flow;
  * flows bind, branch, loop, run work in the background and await it, and a few look artifacts up
- * by name, including names that do not exist, so the problems page has something to say.
+ * by name, including names that do not exist, so the problems page has something to say. On top of the size there is
+ * a decision table for every 50 artifacts, the first with 500 rows.
  *
  * @author Algorithmx Development Team
  * @since 1.0
@@ -93,6 +96,7 @@ public final class ScaleGenerator {
         for (int i = 0; i < ruleCount; i++) plan.put("ScaleRule" + i, Rule.class);
         for (int i = 0; i < setCount; i++) plan.put("scaleRules" + i, RuleSet.class);
         for (int i = 0; i < flowCount; i++) plan.put("scaleFlow" + i, RuleFlow.class);
+        for (int i = 0; i < tableCount(n); i++) plan.put("scaleTable" + i, DecisionTable.class);
         return plan;
     }
 
@@ -108,6 +112,24 @@ public final class ScaleGenerator {
         for (int i = 0; i < rules.size(); i++) beans.put("ScaleRule" + i, rules.get(i));
         for (int i = 0; i < ruleSets.size(); i++) beans.put("scaleRules" + i, ruleSets.get(i));
         for (int i = 0; i < flows.size(); i++) beans.put("scaleFlow" + i, flows.get(i));
+        for (int i = 0; i < tableCount(size); i++) beans.put("scaleTable" + i, table(i, i == 0 ? 500 : 12));
+    }
+
+    private static int tableCount(int size) {
+        return Math.max(1, size / 50);
+    }
+
+    /** A rate by region and a band of the total, with a script now and then. */
+    private DecisionTable table(int i, int rows) {
+        StringBuilder grid = new StringBuilder("| region | total | rate |\n");
+        for (int r = 0; r < rows; r++) {
+            grid.append("| R").append(r / 10).append(" | [").append(r % 10 * 100).append("..").append(r % 10 * 100 + 100).append(") | ")
+                    .append(r % 25 == 24 ? "= #ctx.total * 0.0" + (1 + r % 9) : "0." + (100 + r)).append(" |\n");
+        }
+        return DecisionTable.builder().with(name("Table", i), "Generated decision table " + i + ".")
+                .category(category(i)).source(source("tables", i)).language("el")
+                .input("region", String.class).input("total", BigDecimal.class).output("rate", BigDecimal.class, "0")
+                .rows(grid.toString()).build();
     }
 
     private SourceDefinition source(String file, int i) {

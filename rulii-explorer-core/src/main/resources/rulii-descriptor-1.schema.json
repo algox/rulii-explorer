@@ -42,6 +42,7 @@
         "name": { "type": "string" },
         "type": { "enum": ["rule", "ruleset", "ruleflow"] },
         "kind": { "enum": ["xml-script", "xml", "rule-class", "java-builder", "predefined-validator", "unknown"] },
+        "format": { "enum": ["xml", "yaml", "json"], "description": "The format of the rule file it was declared in (1.2); kind and source.type say xml for any of them. Absent when declared in Java." },
         "registered": { "type": "boolean" },
         "packageId": { "type": "string" },
         "description": { "type": "string" },
@@ -170,7 +171,60 @@
         "errorHandler": { "$ref": "#/$defs/expression" },
         "resultType": { "type": "string" },
         "resultTypeOrigin": { "enum": ["declared", "derived", "default", "unknown", "none"] },
-        "members": { "type": "array", "items": { "type": "string" } }
+        "members": { "type": "array", "items": { "type": "string" } },
+        "decisionTable": { "$ref": "#/$defs/decisionTable" }
+      }
+    },
+    "decisionTable": {
+      "type": "object",
+      "description": "The decision table a rule set is (1.2). Its rows are here only; the rule set's members are empty.",
+      "required": ["hitPolicy", "noMatch", "inputs", "outputs", "rows"],
+      "properties": {
+        "hitPolicy": { "enum": ["first", "unique", "collect"] },
+        "noMatch": { "enum": ["empty", "error"] },
+        "inputs": { "type": "array", "minItems": 1, "items": {
+          "type": "object",
+          "required": ["name", "type"],
+          "properties": {
+            "name": { "type": "string" },
+            "type": { "type": "string" },
+            "binding": { "type": "string" },
+            "expression": { "$ref": "#/$defs/expression" },
+            "allowedValues": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          } } },
+        "outputs": { "type": "array", "minItems": 1, "items": {
+          "type": "object",
+          "required": ["name", "type"],
+          "properties": {
+            "name": { "type": "string" },
+            "type": { "type": "string" },
+            "defaultCell": { "$ref": "#/$defs/tableCell" },
+            "allowedValues": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          } } },
+        "rowsFile": { "type": "string" },
+        "rows": { "type": "array", "items": {
+          "type": "object",
+          "required": ["number", "inputs", "outputs"],
+          "properties": {
+            "number": { "type": "integer", "minimum": 1 },
+            "id": { "type": "string" },
+            "description": { "type": "string" },
+            "line": { "type": "integer", "minimum": 1 },
+            "file": { "type": "string", "description": "Only when it is another than rowsFile." },
+            "inputs": { "type": "array", "items": { "$ref": "#/$defs/tableCell" } },
+            "outputs": { "type": "array", "items": { "$ref": "#/$defs/tableCell" } }
+          } } }
+      }
+    },
+    "tableCell": {
+      "type": "object",
+      "description": "Nothing at all for an empty output cell.",
+      "properties": {
+        "text": { "type": "string", "description": "As written; the defaults of masked placeholders are replaced." },
+        "any": { "type": "boolean", "description": "An input cell that accepts any value." },
+        "plain": { "type": "array", "items": { "$ref": "#/$defs/token" }, "description": "In words; absent when that is the text itself." },
+        "expression": { "$ref": "#/$defs/expression" },
+        "placeholders": { "type": "array", "items": { "$ref": "#/$defs/placeholder" } }
       }
     },
     "ruleFlowDetails": {

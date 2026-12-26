@@ -31,8 +31,8 @@
     </licenses>
 
     <modules>
-        <module>rulii-explorer-core</module>
         <module>rulii-explorer-ui</module>
+        <module>rulii-explorer-core</module>
         <module>rulii-explorer-spring-boot-starter</module>
         <module>rulii-explorer-demo</module>
     </modules>
@@ -44,11 +44,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <!-- rulii: the explorer needs the 2.1 introspection API; 2.3 is the line where Bean Validation on rulii is opt-in in rulii-spring -->
-        <rulii.version>2.3.0</rulii.version>
-        <rulii-spring.version>2.3.0</rulii-spring.version>
+        <!-- rulii: the explorer needs the 2.1 introspection API; 2.4 brings decision tables and YAML and JSON rule files -->
+        <rulii.version>2.4.0-SNAPSHOT</rulii.version>
+        <rulii-spring.version>2.4.0-SNAPSHOT</rulii-spring.version>
         <!-- Bean Validation on rulii: optional in explorer-core, describes the application's beans when present -->
-        <rulii-bean-validation.version>1.1.0</rulii-bean-validation.version>
+        <rulii-bean-validation.version>1.2.0-SNAPSHOT</rulii-bean-validation.version>
 
         <!-- Spring Boot's BOM pins Spring Framework, Jackson 3, JUnit and the rest -->
         <spring-boot.version>4.1.1</spring-boot.version>

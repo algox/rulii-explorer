@@ -27,6 +27,18 @@ export function applicationUrl() {
     return new URL(meta && meta.content ? meta.content : '/actuator/rulii', document.baseURI).toString();
 }
 
+/** The warning the page carries (`<meta name="rulii-notice">`, from the experimental server); null for none. */
+export function pageNotice() {
+    const meta = document.querySelector('meta[name="rulii-notice"]');
+    return meta && meta.content ? meta.content : null;
+}
+
+/** When this page was exported (`<meta name="rulii-exported">`), as it is to be read; null for a live one. */
+export function exportedAt() {
+    const meta = document.querySelector('meta[name="rulii-exported"]');
+    return meta && meta.content ? meta.content : null;
+}
+
 /** False when the page says `<meta name="rulii-sources" content="application">`. */
 export function externalSourcesAllowed() {
     const meta = document.querySelector('meta[name="rulii-sources"]');
@@ -85,9 +97,9 @@ export function isMixedContent(url) {
     return location.protocol === 'https:' && String(url).startsWith('http:');
 }
 
-/** What the top bar calls the source: "Live", the remote host, or the file name. */
+/** What the top bar calls the source: "Live" or when it was exported, the remote host, or the file name. */
 export function sourceLabel(source) {
-    if (!source || source.kind === 'application') return 'Live';
+    if (!source || source.kind === 'application') return exportedAt() ? 'Exported ' + exportedAt() : 'Live';
     if (source.kind === 'file') return source.name;
     try {
         return new URL(source.url).host;

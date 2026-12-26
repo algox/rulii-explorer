@@ -106,28 +106,28 @@ public class RuliiExplorerAutoConfiguration {
         List<ProblemCheck> allChecks = new ArrayList<>(checks.orderedStream().toList());
         allChecks.addAll(ProblemChecks.defaults());
 
-        PlaceholderFilter placeholderValues = placeholderFilter(properties.getPlaceholders(), sanitizingFunctions.orderedStream().toList());
+        // The same keys are masked whether values are shown or not.
+        PlaceholderFilter unmasked = placeholderFilter(properties.getPlaceholders(), sanitizingFunctions.orderedStream().toList());
+        PlaceholderFilter placeholderValues = properties.getPlaceholders().getShowValues() == RuliiExplorerProperties.ShowValues.ALWAYS ? unmasked : null;
 
         return new DescriptorService(ruleRegistry, applicationName, properties.isIncludeSources(), placeholderValues,
-                allAnalyzers, allChecks, beans.getIfAvailable());
+                unmasked, allAnalyzers, allChecks, beans.getIfAvailable());
     }
 
     /**
-     * The filter behind {@code rulii.explorer.placeholders}: null when values are off; otherwise the
+     * The filter behind {@code rulii.explorer.placeholders}: which keys are not masked, that is, the
      * excluded key globs, and the application's {@link SanitizingFunction} beans (the ones its
      * {@code env} endpoint already uses) so a value they would mask stays hidden here too.
      */
     static PlaceholderFilter placeholderFilter(RuliiExplorerProperties.Placeholders settings, List<SanitizingFunction> sanitizingFunctions) {
-        if (settings.getShowValues() != RuliiExplorerProperties.ShowValues.ALWAYS) return null;
-
         List<String> excludes = settings.allExcludes();
         PlaceholderFilter filter = PlaceholderFilter.excluding(excludes);
         if (!sanitizingFunctions.isEmpty()) {
             Sanitizer sanitizer = new Sanitizer(sanitizingFunctions);
             filter = filter.and((key, value) -> Objects.equals(value, sanitizer.sanitize(new SanitizableData(null, key, value), true)));
         }
-        LOGGER.info("rulii explorer shows the values placeholders compiled with; keys matching {} stay hidden{}", excludes,
-                sanitizingFunctions.isEmpty() ? "" : ", and so does anything the application's " + sanitizingFunctions.size() + " sanitizing function(s) would mask");
+        if (settings.getShowValues() == RuliiExplorerProperties.ShowValues.ALWAYS) LOGGER.info("rulii explorer shows the values placeholders compiled with; keys matching {} stay hidden{}",
+                excludes, sanitizingFunctions.isEmpty() ? "" : ", and so does anything the application's " + sanitizingFunctions.size() + " sanitizing function(s) would mask");
         return filter;
     }
 

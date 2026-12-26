@@ -22,6 +22,12 @@
             <artifactId>rulii</artifactId>
         </dependency>
 
+        <!-- The page, for org.rulii.explorer.web: files only, no dependencies of its own. -->
+        <dependency>
+            <groupId>org.rulii</groupId>
+            <artifactId>rulii-explorer-ui</artifactId>
+        </dependency>
+
         <!-- Bean Validation on rulii: optional. Only org.rulii.explorer.beans touches it, and only when the
              application hands the builder a bean source; the descriptor records never reference it. -->
         <dependency>
@@ -30,10 +36,12 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- SpEL parser only: expression analysis for the "el" language. Not the container. -->
+        <!-- SpEL parser only: expression analysis for the "el" language, and only when the application has it (the
+             starter brings it). Its spring-core supplies the class reader of org.rulii.explorer.beans. Not the container. -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-expression</artifactId>
+            <optional>true</optional>
         </dependency>
 
         <!-- Jackson 3: descriptor JSON (golden files, build-time output) -->
@@ -54,6 +62,13 @@
             <version>${janino.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- Jakarta EL, whose own syntax is ${...}: it is not masked -->
+        <dependency>
+            <groupId>org.glassfish.expressly</groupId>
+            <artifactId>expressly</artifactId>
+            <version>${expressly.version}</version>
+            <scope>test</scope>
+        </dependency>
         <!-- Validates golden descriptors against the published JSON Schema -->
         <dependency>
             <groupId>com.networknt</groupId>
@@ -64,6 +79,7 @@
     </dependencies>
 
     <properties>
+        <expressly.version>5.0.0</expressly.version>
         <janino.version>3.1.12</janino.version>
         <json-schema-validator.version>1.5.6</json-schema-validator.version>
     </properties>

@@ -1,5 +1,5 @@
 import {html, nothing} from 'lit';
-import {isCompiled, plainText, shortType} from '../descriptor/format.js';
+import {compositeParts, isCompiled, plainText, shortType} from '../descriptor/format.js';
 import {icon} from './icons.js';
 
 /**
@@ -14,8 +14,7 @@ export function plainTokens(expression, options = {}) {
     if (!expression) return nothing;
     if (isCompiled(expression)) return html`<span class="rx-plain rx-muted">${signatureText(expression)}</span>`;
     if (expression.kind === 'composite') {
-        const op = expression.operator || 'and';
-        return html`<span class="rx-plain">${(expression.operands || []).map((o, i) => html`${i ? html` <span class="rx-op">${op}</span> ` : nothing}${plainTokens(o, options)}`)}</span>`;
+        return html`<span class="rx-plain">${combined(compositeParts(expression), p => html`<span class="rx-op">${p}</span>`, o => plainTokens(o, options))}</span>`;
     }
     const plain = expression.plain;
     if (!plain || !plain.tokens || !plain.tokens.length) {
@@ -27,6 +26,11 @@ export function plainTokens(expression, options = {}) {
         parts.push(token(t, options, expression));
     });
     return html`<span class="rx-plain">${parts}</span>${plain.complete === false ? html`<span class="rx-plain-partial">Partly translated; the raw view has the whole expression.</span>` : nothing}`;
+}
+
+/** The parts of a combination, each drawn, with a space between them but none inside a bracket or after "!". */
+export function combined(parts, text, expression) {
+    return parts.map((p, i) => html`${i && !['(', '!'].includes(parts[i - 1]) && p !== ')' ? ' ' : ''}${typeof p === 'string' ? text(p) : expression(p)}`);
 }
 
 /**
@@ -169,12 +173,17 @@ function placeholderCode(s, placeholders) {
     return html`<span class="rx-c-ph">${s}</span>`;
 }
 
+function combinedCode(expression) {
+    return combined(compositeParts(expression, true), p => html`<span class="rx-c-kw">${p}</span>`,
+        o => o.kind === 'composite' ? combinedCode(o) : isCompiled(o) ? signatureText(o) : highlightCode(o.text || '', o.placeholders));
+}
+
 /** A raw code block for an expression. */
 export function rawCode(expression, options = {}) {
     if (!expression) return nothing;
     if (isCompiled(expression)) return signatureBox(expression);
     if (expression.kind === 'composite') {
-        return html`<code class=${'rx-code' + (options.inline ? ' rx-code-inline' : '')}>${(expression.operands || []).map((o, i) => html`${i ? html` <span class="rx-c-kw">${expression.operator || 'and'}</span> ` : nothing}${highlightCode(o.text || '', o.placeholders)}`)}</code>`;
+        return html`<code class=${'rx-code' + (options.inline ? ' rx-code-inline' : '')}>${combinedCode(expression)}</code>`;
     }
     return html`<code class=${'rx-code' + (options.inline ? ' rx-code-inline' : '')}>${highlightCode(expression.text || '', expression.placeholders)}</code>`;
 }

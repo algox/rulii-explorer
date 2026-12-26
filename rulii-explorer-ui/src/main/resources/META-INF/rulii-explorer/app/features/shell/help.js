@@ -80,6 +80,7 @@ class RxHelp extends RxElement {
                 ${row('#/problems?severity=error', 'Problems, filtered by severity')}
                 ${row('#/rule/{id}', 'A rule, by its registry name')}
                 ${row('#/ruleset/{id}', 'A rule set')}
+                ${row('#/decisiontable/{id}?row=3', 'A decision table with row 3 open')}
                 ${row('#/ruleflow/{id}?step=commands[1]', 'A flow with step 2 selected; add view=outline for the text view')}
                 ${row('#/graph?focus={id}&depth=2', 'The graph around an artifact: 1, 2 or all steps away')}
                 ${row('#/graph?selected={id}', 'The whole application, one artifact selected')}

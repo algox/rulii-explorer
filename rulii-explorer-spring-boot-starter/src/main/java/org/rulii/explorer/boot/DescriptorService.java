@@ -72,6 +72,7 @@ public class DescriptorService {
     private final String applicationName;
     private final boolean includeSources;
     private final PlaceholderFilter placeholderValues;
+    private final PlaceholderFilter unmasked;
     private final List<ExpressionAnalyzer> analyzers;
     private final List<ProblemCheck> checks;
     private final BeanSource beans;
@@ -115,11 +116,30 @@ public class DescriptorService {
     public DescriptorService(RuleRegistry registry, String applicationName, boolean includeSources,
                              PlaceholderFilter placeholderValues, List<ExpressionAnalyzer> analyzers, List<ProblemCheck> checks,
                              BeanSource beans) {
+        this(registry, applicationName, includeSources, placeholderValues, PlaceholderFilter.excluding(PlaceholderFilter.DEFAULT_EXCLUDES),
+                analyzers, checks, beans);
+    }
+
+    /**
+     * @param registry          the registry to describe; must not be null.
+     * @param applicationName   the application name to report; may be null.
+     * @param includeSources    whether to include file, line and class names.
+     * @param placeholderValues which placeholder values to show; null shows none.
+     * @param unmasked          which placeholders are not masked, see {@link DescriptorBuilder#maskPlaceholders}; null masks none.
+     * @param analyzers         the expression analyzers, in order; the defaults are appended.
+     * @param checks            the problem checks; the defaults are appended.
+     * @param beans             the beans to describe (descriptor 1.1); null for no beans section.
+     * @since 1.3
+     */
+    public DescriptorService(RuleRegistry registry, String applicationName, boolean includeSources,
+                             PlaceholderFilter placeholderValues, PlaceholderFilter unmasked, List<ExpressionAnalyzer> analyzers,
+                             List<ProblemCheck> checks, BeanSource beans) {
         super();
         this.registry = registry;
         this.applicationName = applicationName;
         this.includeSources = includeSources;
         this.placeholderValues = placeholderValues;
+        this.unmasked = unmasked;
         this.analyzers = List.copyOf(analyzers);
         this.checks = List.copyOf(checks);
         this.beans = beans;
@@ -157,6 +177,7 @@ public class DescriptorService {
                     .applicationName(applicationName)
                     .includeSources(includeSources)
                     .placeholderValues(placeholderValues)
+                    .maskPlaceholders(unmasked)
                     .analyzers(analyzers)
                     .checks(checks)
                     .beans(beans)

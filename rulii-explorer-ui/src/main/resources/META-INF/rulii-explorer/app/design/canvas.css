@@ -28,9 +28,9 @@ rx-flowchart, rx-graph, rx-beans-graph { display: contents; }
 .rx-icon-btn-sm { width: 30px; height: 30px; border-radius: 9px; }
 .rx-icon-btn[aria-pressed="true"] { background: var(--rx-selected); color: var(--rx-ink); }
 
-.rx-gtoolbar { height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--rx-line); }
+.rx-gtoolbar { flex-wrap: wrap; min-height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 8px 12px; padding: 9px 32px; border-bottom: 1px solid var(--rx-line); }
 .rx-gchips { display: flex; gap: 6px; }
-.rx-gchip { height: 28px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; background: var(--rx-card); border: 1px solid var(--rx-line-strong); border-radius: var(--rx-radius-pill); font-size: 12px; font-weight: 600; color: var(--rx-ink-3); }
+.rx-gchip { white-space: nowrap; height: 28px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; background: var(--rx-card); border: 1px solid var(--rx-line-strong); border-radius: var(--rx-radius-pill); font-size: 12px; font-weight: 600; color: var(--rx-ink-3); }
 .rx-gchip[aria-pressed="true"] { background: var(--rx-selected); color: var(--rx-ink); }
 .rx-gchip .rx-glyph { opacity: 0.45; }
 .rx-gchip[aria-pressed="true"] .rx-glyph { opacity: 1; }
@@ -49,6 +49,7 @@ rx-flowchart, rx-graph, rx-beans-graph { display: contents; }
 .rx-minimap svg { display: block; }
 .rx-minimap .rx-mm-rule, .rx-minimap .rx-mm-step { fill: var(--rx-rule-line); }
 .rx-minimap .rx-mm-ruleset { fill: var(--rx-ruleset-line); }
+.rx-minimap .rx-mm-decisiontable { fill: var(--rx-table-line); }
 .rx-minimap .rx-mm-ruleflow { fill: var(--rx-flow-line); }
 .rx-minimap .rx-mm-bean { fill: var(--rx-bean-line); }
 .rx-minimap .rx-mm-missing { fill: var(--rx-error-soft); }
@@ -84,8 +85,11 @@ rx-flowchart, rx-graph, rx-beans-graph { display: contents; }
 .rx-gcap { font: 400 11px var(--rx-font-ui); fill: var(--rx-ink-3); }
 .rx-gbox { stroke-width: 1; }
 .rx-gnode-ruleset .rx-gbox { fill: var(--rx-ruleset-soft); stroke: var(--rx-ruleset); }
+.rx-gnode-decisiontable .rx-gbox { fill: var(--rx-table-soft); stroke: var(--rx-table); }
 .rx-gnode-ruleset .rx-gglyph { fill: var(--rx-ruleset); }
+.rx-gnode-decisiontable .rx-gglyph { fill: var(--rx-table); }
 .rx-gnode-ruleset .rx-gname { fill: var(--rx-ruleset-text); }
+.rx-gnode-decisiontable .rx-gname { fill: var(--rx-table-text); }
 .rx-gnode-ruleflow .rx-gbox { fill: var(--rx-flow-soft); stroke: var(--rx-flow); }
 .rx-gnode-ruleflow .rx-gglyph { fill: var(--rx-flow); }
 .rx-gnode-ruleflow .rx-gname { fill: var(--rx-flow-text); }
@@ -128,8 +132,11 @@ rx-flowchart, rx-graph, rx-beans-graph { display: contents; }
 .rx-fpill { stroke: var(--rx-edge); stroke-width: 1.2; }
 .rx-fnode-decision .rx-fshape { stroke: var(--rx-edge); stroke-width: 1.2; }
 .rx-fnode-ruleset .rx-fshape { fill: var(--rx-ruleset-soft); stroke: var(--rx-ruleset-line); }
+.rx-fnode-decisiontable .rx-fshape { fill: var(--rx-table-soft); stroke: var(--rx-table-line); }
 .rx-fnode-ruleset .rx-fglyph { fill: var(--rx-ruleset); }
+.rx-fnode-decisiontable .rx-fglyph { fill: var(--rx-table); }
 .rx-fnode-ruleset .rx-fover { fill: var(--rx-ruleset-text); }
+.rx-fnode-decisiontable .rx-fover { fill: var(--rx-table-text); }
 .rx-fnode-rule .rx-fshape { fill: var(--rx-rule-soft); stroke: var(--rx-rule-line); }
 .rx-fnode-rule .rx-fglyph { fill: var(--rx-rule); }
 .rx-fnode-rule .rx-fover { fill: var(--rx-rule-text); }

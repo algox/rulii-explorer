@@ -9,8 +9,9 @@ import {beanMember} from '../../descriptor/indexes.js';
 import {ruleBody, validatorBody, compiledBody} from './rule.js';
 import {ruleSetPage} from './ruleset.js';
 import {ruleFlowPage} from './ruleflow.js';
+import './decisiontable.js';
 
-/** Routes an artifact id to its detail page: rule, validator, compiled rule, rule set or rule flow. */
+/** Routes an artifact id to its detail page: rule, validator, compiled rule, rule set, decision table or rule flow. */
 class RxArtifact extends RxElement {
 
     render() {
@@ -18,6 +19,7 @@ class RxArtifact extends RxElement {
         const a = index.byId.get(route.id);
         if (!a || a.type !== route.type) return html`<rx-states kind="missing"></rx-states>`;
         if (a.type === 'ruleset') return ruleSetPage(a, this);
+        if (a.type === 'decisiontable') return html`<rx-decision-table .artifact=${a}></rx-decision-table>`;
         if (a.type === 'ruleflow') return ruleFlowPage(a, this);
         return this.rulePage(a);
     }

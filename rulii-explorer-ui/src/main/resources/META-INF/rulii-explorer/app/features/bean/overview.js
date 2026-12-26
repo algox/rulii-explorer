@@ -4,7 +4,7 @@ import {glyph, icon, severityIcon} from '../../components/icons.js';
 import {card, severityDots} from '../../components/common.js';
 import {routes} from '../../routing/router.js';
 import {compareNatural, SEVERITY_ORDER, typeLabel} from '../../descriptor/format.js';
-import {beansOverviewSubtitle, constraintKindsCaption, discoveryCaption} from '../../descriptor/summaries.js';
+import {constraintKindsCaption, discoveryCaption} from '../../descriptor/summaries.js';
 import {beanDeclarations} from '../../descriptor/indexes.js';
 
 /**
@@ -15,16 +15,13 @@ import {beanDeclarations} from '../../descriptor/indexes.js';
 class RxBeansOverview extends RxElement {
 
     render() {
-        const {descriptor, index} = this.state;
+        const {index} = this.state;
         const beans = index.beans;
-        const name = descriptor.application.name || 'this application';
         const c = beans.counts;
         const p = beans.problemCounts;
         return html`<div class="rx-page rx-page-overview">
             <div class="rx-page-head" style="gap: 8px">
-                <div class="rx-overline rx-overline-accent">Beans</div>
-                <h1 class="rx-h1">Everything ${name} validates, in one place.</h1>
-                <p class="rx-subtitle">${beansOverviewSubtitle(beans)}</p>
+                <h1 class="rx-h1">Beans overview</h1>
             </div>
 
             ${beans.undescribed.size ? html`<div class="rx-note rx-note-warning" role="status">${icon('warning', {size: 16, width: 2.2})}<span><span class="rx-strong">${beans.undescribed.size === 1 ? '1 bean couldn’t be described.' : beans.undescribed.size + ' beans couldn’t be described.'}</span> The others are shown as usual.</span><span class="rx-spacer"></span><a href=${routes.beansProblems()}>See details</a></div>` : nothing}

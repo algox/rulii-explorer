@@ -33,7 +33,7 @@ final class Rulii {
     /** Packages of rulii's own runtime classes (never an application's, unlike {@code org.rulii.explorer}). */
     private static final List<String> INTERNAL_PACKAGES = List.of("org.rulii.rule.", "org.rulii.ruleset.",
             "org.rulii.ruleflow.", "org.rulii.validation.", "org.rulii.model.", "org.rulii.script.", "org.rulii.bind.",
-            "org.rulii.context.", "org.rulii.registry.", "org.rulii.lib.");
+            "org.rulii.context.", "org.rulii.registry.", "org.rulii.lib.", "org.rulii.decisiontable.");
 
     private static final Pattern NUMBER = Pattern.compile("\\d+");
 

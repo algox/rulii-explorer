@@ -1,6 +1,7 @@
-import {html} from 'lit';
+import {html, nothing} from 'lit';
 import {RxElement, keyIsFree} from '../../components/base.js';
-import {externalSourcesAllowed} from '../../descriptor/source.js';
+import {icon} from '../../components/icons.js';
+import {externalSourcesAllowed, pageNotice} from '../../descriptor/source.js';
 import {categoryParents} from '../../descriptor/indexes.js';
 import {openFile} from '../../boot.js';
 
@@ -69,7 +70,8 @@ class RxApp extends RxElement {
     /**
      * Opens the sidebar folder of the artifact just navigated to: its category and the ones above
      * it, or the rule set it is in. Once per arrival only, so the reader can collapse that branch
-     * afterwards; reacting on every render would reopen it the moment it was closed.
+     * afterwards; reacting on every render would reopen it the moment it was closed. A click in the
+     * sidebar itself opens nothing: that would move the row out from under the pointer.
      */
     syncSidebar() {
         const {route, index} = this.state;
@@ -88,6 +90,9 @@ class RxApp extends RxElement {
         if (sameDescriptor && route.id === this.syncedFor) return; // already revealed for this page
         this.syncedFor = route.id;
         this.syncedIndex = index.descriptor;
+        const picked = this.store.sidebarPick === route.id;
+        this.store.sidebarPick = null;
+        if (picked) return;
         const a = index.byId.get(route.id);
         if (!a) return;
         const cat = index.categories.of.get(a.id);
@@ -99,10 +104,26 @@ class RxApp extends RxElement {
             if (sets.length) this.store.expand('set:' + sets[0]);
             else this.store.expand('loose-rules');
         }
+        this.showInSidebar();
+    }
+
+    /** Scrolls the sidebar to the current artifact's first row, the one under its category, unless it is in view. */
+    async showInSidebar() {
+        const sidebar = this.querySelector('rx-sidebar');
+        if (!sidebar) return;
+        await sidebar.updateComplete;
+        const nav = sidebar.querySelector('.rx-sidebar');
+        const row = sidebar.querySelector('.rx-nav-row[aria-current="page"]');
+        if (!nav || !row) return;
+        const box = nav.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        if (r.top < box.top || r.bottom > box.bottom) row.scrollIntoView({block: 'center'});
     }
 
     render() {
+        const notice = pageNotice();
         return html`
+            ${notice ? html`<div class="rx-notice" role="note">${icon('warning', {size: 15})}<span><strong>Experimental.</strong> ${notice}</span></div>` : nothing}
             <div class="rx-shell">
                 <rx-topbar></rx-topbar>
                 <rx-sidebar></rx-sidebar>

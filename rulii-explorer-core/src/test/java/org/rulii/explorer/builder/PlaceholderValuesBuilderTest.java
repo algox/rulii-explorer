@@ -50,6 +50,8 @@ class PlaceholderValuesBuilderTest {
 
     private static final String SOURCE = "ctx.total >= ${order.minTotal:100} && ctx.total < ${vendor.secretLimit:1000}";
 
+    private static final String MASKED = "ctx.total >= ${order.minTotal:100} && ctx.total < ${vendor.secretLimit:" + PlaceholderFilter.MASK + "}";
+
     private static MapRegistry registry;
 
     @BeforeAll
@@ -80,8 +82,8 @@ class PlaceholderValuesBuilderTest {
         assertFalse(descriptor.application().placeholderValues());
 
         Expression given = given(descriptor);
-        assertEquals(SOURCE, given.text(), "the text stays as written");
-        assertEquals(List.of(Placeholder.of("order.minTotal", "100"), Placeholder.of("vendor.secretLimit", "1000")),
+        assertEquals(MASKED, given.text(), "as written, except for the default of a masked key");
+        assertEquals(List.of(Placeholder.of("order.minTotal", "100"), Placeholder.of("vendor.secretLimit", PlaceholderFilter.MASK).asHidden()),
                 given.placeholders());
         assertFalse(DescriptorJson.toJson(descriptor).contains("150"), "no value leaks when values are off");
     }
@@ -95,11 +97,11 @@ class PlaceholderValuesBuilderTest {
         assertTrue(descriptor.application().placeholderValues());
 
         Expression given = given(descriptor);
-        assertEquals(SOURCE, given.text(), "the text stays as written even when values are shown");
+        assertEquals(MASKED, given.text(), "as written, except for the default of a masked key");
         List<Placeholder> placeholders = given.placeholders();
         assertEquals(2, placeholders.size());
         assertEquals(new Placeholder("order.minTotal", "100", "150", null), placeholders.get(0));
-        assertEquals(new Placeholder("vendor.secretLimit", "1000", null, Boolean.TRUE), placeholders.get(1));
+        assertEquals(new Placeholder("vendor.secretLimit", PlaceholderFilter.MASK, null, Boolean.TRUE), placeholders.get(1));
 
         String json = DescriptorJson.toJson(descriptor);
         assertTrue(json.contains("\"value\": \"150\"") || json.contains("\"value\":\"150\""), json);
@@ -111,7 +113,9 @@ class PlaceholderValuesBuilderTest {
         Descriptor descriptor = DescriptorBuilder.of(registry)
                 .analyzers(List.of(OrderFixture.stubAnalyzer()))
                 .placeholderValues(PlaceholderFilter.SHOW_ALL)
+                .maskPlaceholders(null)
                 .build();
+        assertEquals(SOURCE, given(descriptor).text());
         List<Placeholder> placeholders = given(descriptor).placeholders();
         assertEquals("150", placeholders.get(0).value());
         assertEquals("987654", placeholders.get(1).value());

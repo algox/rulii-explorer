@@ -48,7 +48,7 @@ class BeansEndpointTest {
         assertEquals(200, response.status(), response.body());
 
         Descriptor served = DescriptorJson.fromJson(response.body());
-        assertEquals("1.1", served.descriptorVersion());
+        assertEquals("1.2", served.descriptorVersion());
         assertNotNull(served.beans());
         assertTrue(served.beans().stream().map(BeanInfo::id).anyMatch(Order.class.getName()::equals), served.beans().toString());
         assertEquals(service.snapshot().descriptor(), served, "the endpoint serves exactly what the service built");

@@ -29,6 +29,11 @@
             <groupId>org.rulii</groupId>
             <artifactId>rulii-spring</artifactId>
         </dependency>
+        <!-- Plain English for SpEL scripts; optional in rulii-explorer-core -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-expression</artifactId>
+        </dependency>
         <!-- The Beans section. Optional here as it is in rulii-spring 2.3: the application adds
              rulii-bean-validation when it wants rulii as its Validator, and the section follows. -->
         <dependency>

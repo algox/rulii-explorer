@@ -4,7 +4,7 @@ import {glyph} from '../../components/icons.js';
 import {breadcrumb, card} from '../../components/common.js';
 import {plainTokens} from '../../components/expression.js';
 import {routes} from '../../routing/router.js';
-import {isCompiled, kindShort, plural, typeLabel} from '../../descriptor/format.js';
+import {formatsLabel, isCompiled, kindShort, plural, typeLabel, TYPE_ORDER} from '../../descriptor/format.js';
 import {packageFiles} from '../../descriptor/indexes.js';
 
 /** A package: its artifacts by type. Reached from breadcrumbs and the overview's package list. */
@@ -15,8 +15,8 @@ class RxPackage extends RxElement {
         const entry = index.byPackage.get(route.id);
         if (!entry) return html`<rx-states kind="missing"></rx-states>`;
         const files = packageFiles(entry);
-        const caption = entry.pkg.kind === 'xml' ? 'XML · ' + (files.length ? plural(files.length, 'file') + ': ' + files.join(', ') : 'no files recorded') : 'Java package';
-        const groups = ['ruleflow', 'ruleset', 'rule'].map(t => ({type: t, items: entry.artifacts.filter(a => a.type === t)})).filter(g => g.items.length);
+        const caption = entry.pkg.kind === 'xml' ? formatsLabel(entry.artifacts) + ' · ' + (files.length ? plural(files.length, 'file') + ': ' + files.join(', ') : 'no files recorded') : 'Java package';
+        const groups = TYPE_ORDER.map(t => ({type: t, items: entry.artifacts.filter(a => a.type === t)})).filter(g => g.items.length);
         return html`<div class="rx-page">
             <div class="rx-page-head">
                 ${breadcrumb([{text: 'Packages', href: routes.overview()}, {text: route.id}])}

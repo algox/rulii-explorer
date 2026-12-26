@@ -4,12 +4,12 @@ import {glyph, icon} from '../../components/icons.js';
 import {languageTag} from '../../components/common.js';
 import {routes, navigate} from '../../routing/router.js';
 import {markRanges, plainTokens, mark} from '../../components/expression.js';
-import {identifierWords, joinWords} from '../../descriptor/format.js';
+import {hasTables, identifierWords, joinWords} from '../../descriptor/format.js';
 import {externalSourcesAllowed} from '../../descriptor/source.js';
 import {parseQuery} from '../../search/search.js';
 
-const TYPE_CYCLE = [null, 'rule', 'ruleset', 'ruleflow', 'binding'];
-const TYPE_NAMES = {rule: 'rules', ruleset: 'rule sets', ruleflow: 'rule flows', binding: 'bindings', bean: 'beans'};
+const TYPE_CYCLE = [null, 'rule', 'ruleset', 'decisiontable', 'ruleflow', 'binding'];
+const TYPE_NAMES = {rule: 'rules', ruleset: 'rule sets', decisiontable: 'decision tables', ruleflow: 'rule flows', binding: 'bindings', bean: 'beans'};
 
 /** The command palette (Ctrl/⌘ K): search over everything, grouped by type (S-Search). */
 class RxPalette extends RxElement {
@@ -74,14 +74,15 @@ class RxPalette extends RxElement {
         else if (e.key === 'Enter') { e.preventDefault(); const hit = hits[this.selected]; if (hit) this.open(hit); }
         else if (e.key === 'Tab' && this.section === 'rules') {
             e.preventDefault();
-            const i = TYPE_CYCLE.indexOf(this.typeFilter);
-            this.typeFilter = TYPE_CYCLE[(i + (e.shiftKey ? TYPE_CYCLE.length - 1 : 1)) % TYPE_CYCLE.length];
+            const types = TYPE_CYCLE.filter(t => t !== 'decisiontable' || hasTables(this.state.descriptor));
+            const i = types.indexOf(this.typeFilter);
+            this.typeFilter = types[(i + (e.shiftKey ? types.length - 1 : 1)) % types.length];
             this.selected = 0;
         }
     }
 
     open(hit) {
-        navigate(hit.kind === 'binding' ? routes.binding(hit.binding.name) : hit.kind === 'bean' ? routes.bean(hit.bean) : routes.artifact(hit.artifact));
+        navigate(hit.kind === 'binding' ? routes.binding(hit.binding.name) : hit.kind === 'bean' ? routes.bean(hit.bean) : routes.artifact(hit.artifact, hit.query));
         this.close();
     }
 

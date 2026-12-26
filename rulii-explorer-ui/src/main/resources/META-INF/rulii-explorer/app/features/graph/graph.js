@@ -3,7 +3,7 @@ import {RxElement, keyIsFree, noDialogOpen} from '../../components/base.js';
 import {glyph, icon} from '../../components/icons.js';
 import {breadcrumb} from '../../components/common.js';
 import {routes, navigate} from '../../routing/router.js';
-import {plural, typeLabel} from '../../descriptor/format.js';
+import {hasTables, plural, typeLabel, TYPE_ORDER} from '../../descriptor/format.js';
 import {GraphStage} from '../../graph-engine/stage.js';
 import {layout} from '../../graph-engine/layout.js';
 import {loadD3} from '../../graph-engine/vendor.js';
@@ -28,7 +28,7 @@ class RxGraph extends RxElement {
 
     constructor() {
         super();
-        this.types = new Set(['ruleflow', 'ruleset', 'rule']);
+        this.types = new Set(TYPE_ORDER);
         this.packageId = '';
         this.categoryId = '';
         this.legendOpen = true;
@@ -117,7 +117,7 @@ class RxGraph extends RxElement {
                 <div class="rx-gtoolbar" role="toolbar" aria-label="Graph filters">
                     <span class="rx-overline">Show</span>
                     <div class="rx-gchips">
-                        ${['ruleflow', 'ruleset', 'rule'].map(t => html`<button type="button" class="rx-gchip" aria-pressed=${this.types.has(t)} @click=${() => this.toggleType(t)}>${glyph(t, {size: 10})}${typeLabel(t, true)}</button>`)}
+                        ${TYPE_ORDER.filter(t => t !== 'decisiontable' || hasTables(descriptor)).map(t => html`<button type="button" class="rx-gchip" aria-pressed=${this.types.has(t)} @click=${() => this.toggleType(t)}>${glyph(t, {size: 10})}${typeLabel(t, true)}</button>`)}
                     </div>
                     <span class="rx-vbar" aria-hidden="true" style="height: 20px"></span>
                     ${index.categories.has ? html`
@@ -174,6 +174,8 @@ class RxGraph extends RxElement {
                 <span><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M0 4H20" style="stroke: var(--rx-edge); stroke-width: 1.5"></path><path d="M18 0.5L25 4L18 7.5z" style="fill: var(--rx-edge)"></path></svg>runs</span>
                 <span>${glyph('ruleset', {size: 14})}Rule set</span>
                 <span><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M0 4H26" style="stroke: var(--rx-line-strong); stroke-width: 1.2"></path></svg>contains</span>
+                ${hasTables(this.state.descriptor) ? html`<span>${glyph('decisiontable', {size: 14})}Decision table</span>` : nothing}
+                <span></span>
                 <span>${glyph('ruleflow', {size: 14})}Rule flow</span>
                 <span><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M0 4H20" stroke-dasharray="4 3" style="stroke: var(--rx-edge); stroke-width: 1.5"></path><path d="M18 0.5L25 4L18 7.5z" style="fill: var(--rx-edge)"></path></svg>dynamic lookup</span>
                 <span>${glyph('rule', {size: 14, undescribed: true})}Missing target</span>

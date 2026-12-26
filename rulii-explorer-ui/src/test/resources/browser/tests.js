@@ -10,9 +10,10 @@ import {loadDescriptor, fromText} from '/rulii-explorer/app/descriptor/loader.js
 import {resolveSource, absoluteUrl, sourceLabel} from '/rulii-explorer/app/descriptor/source.js';
 import {buildIndex, problemPath, categoryParents} from '/rulii-explorer/app/descriptor/indexes.js';
 import {buildSearch, parseQuery} from '/rulii-explorer/app/search/search.js';
-import {artifactSummary, bindingSummary, boundResultType, commandParts, problemsHeadline, kindCaption} from '/rulii-explorer/app/descriptor/summaries.js';
-import {durationText, kindLabel, kindShort, scriptLanguage, languageName, originWords, plainText, resultCaption, resultOf, shortType, sourceText, identifierWords, compareNatural} from '/rulii-explorer/app/descriptor/format.js';
+import {artifactSummary, bindingSummary, boundResultType, commandParts, problemsHeadline, kindCaption, cellText, rowSentence} from '/rulii-explorer/app/descriptor/summaries.js';
+import {columnLabel, durationText, formatsLabel, kindLabel, kindShort, scriptLanguage, languageName, originWords, plainText, resultCaption, resultOf, shortType, sourceText, typeWords, identifierWords, compareNatural} from '/rulii-explorer/app/descriptor/format.js';
 import {plainTokens, rawCode, highlightCode, mark} from '/rulii-explorer/app/components/expression.js';
+import {cell} from '/rulii-explorer/app/features/artifact/decisiontable.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -30,7 +31,7 @@ test('loader reads the golden descriptor', async () => {
     descriptor = result.descriptor;
     index = buildIndex(descriptor);
     search = buildSearch(descriptor, index);
-    eq(descriptor.artifacts.length, 30);
+    eq(descriptor.artifacts.length, 33);
 });
 
 test('loader maps failures to states', async () => {
@@ -47,7 +48,7 @@ test('loader reads a file and says when it is not a descriptor', async () => {
     const golden = await (await fetch('/actuator/rulii')).text();
     const file = await loadDescriptor({kind: 'file', name: 'rules.json', text: golden});
     eq(file.status, 'ready');
-    eq(file.descriptor.artifacts.length, 30);
+    eq(file.descriptor.artifacts.length, 33);
     eq(fromText('not json', {file: true}).status, 'failed');
     eq(fromText('not json', {file: true}).error.message, 'The file is not a rule descriptor.');
     eq(fromText('{"hello": 1}', {httpStatus: 200, ok: true}).error.message, 'The response is not a rule descriptor.');
@@ -90,25 +91,25 @@ test('routes parse and build', () => {
 });
 
 test('index counts and groups', () => {
-    eq(index.counts, {rule: 22, ruleset: 5, ruleflow: 3, packages: 4});
+    eq(index.counts, {rule: 22, ruleset: 5, decisiontable: 2, ruleflow: 4, packages: 4});
     eq(index.packages.map(p => p.pkg.id), ['com.acme.order.config', 'com.acme.order.rules', 'rules/order', 'rules/pricing']);
-    eq(index.byPackage.get('rules/order').counts, {rule: 11, ruleset: 3, ruleflow: 1, total: 15});
-    eq(index.byType.ruleflow.map(a => a.id), ['loyaltyFlow', 'nightlyRepriceFlow', 'orderProcessingFlow']);
+    eq(index.byPackage.get('rules/order').counts, {rule: 11, ruleset: 3, decisiontable: 1, ruleflow: 2, total: 17});
+    eq(index.byType.ruleflow.map(a => a.id), ['checkoutQuoteFlow', 'loyaltyFlow', 'nightlyRepriceFlow', 'orderProcessingFlow']);
 });
 
 test('index categories: tree, inheritance, uncategorised and tags', () => {
     const c = index.categories;
     ok(c.has, 'the demo uses categories');
     eq(c.roots.map(n => n.name), ['Fulfilment', 'Orders', 'Pricing', 'Risk']);
-    eq(c.byPath.get('Pricing').children.map(n => n.path), ['Pricing/Catalogue', 'Pricing/Loyalty']);
+    eq(c.byPath.get('Pricing').children.map(n => n.path), ['Pricing/Catalogue', 'Pricing/Loyalty', 'Pricing/Tax']);
     eq(c.byPath.get('Pricing/Loyalty').artifacts.map(a => a.id), ['loyaltyFlow', 'loyaltyRules', 'BulkOrderRule', 'LoyaltyPointsRule', 'SeniorDiscountRule', 'tierUpgradeRule'], 'flows, then sets, then rules');
     eq(c.byPath.get('Pricing').counts.total, 3, 'direct: pricingRules, FreeShippingRule, VipDiscountRule');
-    eq(c.byPath.get('Pricing').totals.total, 3 + c.byPath.get('Pricing/Catalogue').totals.total + c.byPath.get('Pricing/Loyalty').totals.total);
+    eq(c.byPath.get('Pricing').totals.total, 3 + c.byPath.get('Pricing/Catalogue').totals.total + c.byPath.get('Pricing/Loyalty').totals.total + c.byPath.get('Pricing/Tax').totals.total);
     eq(c.of.get('ConsistentDatesRule'), {path: 'Orders/Validation', inherited: false});
     // StockAvailableRule declares no category (the UNCATEGORISED problem says so) but sits in one rule set that has one
     eq(c.of.get('StockAvailableRule'), {path: 'Orders/Validation', inherited: true, from: 'orderValidationRules'});
     eq(c.uncategorised.map(a => a.id), [], 'so nothing in the demo is left without a home');
-    eq([...c.tags.keys()].slice(0, 4), ['dates', 'fraud', 'loyalty', 'nightly']);
+    eq([...c.tags.keys()].slice(0, 4), ['checkout', 'dates', 'fraud', 'loyalty']);
     eq(c.tags.get('vip').map(a => a.id), ['LoyaltyPointsRule', 'tierUpgradeRule', 'VipDiscountRule'], 'by name: TierUpgradeRule before VipDiscountRule');
     eq(categoryParents('Pricing/Loyalty/Gold'), ['Pricing', 'Pricing/Loyalty']);
     // Inheritance: a rule with no category of its own, in exactly one categorised set, is shown under that set's
@@ -189,7 +190,7 @@ test('summaries say what the data supports', () => {
     has(artifactSummary(a('fraudScoreRule'), index), 'Takes the order and the customer. Its logic is compiled Java code');
     eq(artifactSummary(a('orderValidationRules'), index), 'Checks 8 rules in order and stops when number of rule violations is at least 3. Runs only if order is present.');
     has(artifactSummary(a('orderProcessingFlow'), index), 'running 3 rule sets and 1 rule, and returns approved.');
-    eq(bindingSummary(index.bindings.get('order')), 'Read by 20 artifacts and written by 2. Compiled code in 2 more may also change it.');
+    eq(bindingSummary(index.bindings.get('order')), 'Read by 23 artifacts and written by 2. Compiled code in 2 more may also change it.');
     eq(problemsHeadline(index.problemCounts), 'Two steps are likely to fail. Four things are suggestions.');
     eq(kindCaption('rule', index.kindCounts), '14 XML · 4 Java builders · 2 @Rule classes · 2 validators');
 });
@@ -209,6 +210,92 @@ test('kind labels', () => {
     eq(kindLabel(a('approvalRules')), 'XML');
     eq(kindShort(a('fraudScoreRule')), 'Java builder');
     eq(kindShort(a('backorderRule')), 'Java builder · Java');
+});
+
+test('decision tables: a kind of their own, in words', () => {
+    const a = index.byId.get('shippingFee');
+    eq(a.type, 'decisiontable');
+    eq(kindLabel(a), 'YAML');
+    eq(routes.artifact(a, {row: 3}), '#/decisiontable/shippingFee?row=3');
+    eq(parseRoute('#/decisiontable/shippingFee?row=3'), {name: 'artifact', section: 'rules', type: 'decisiontable', id: 'shippingFee', query: {row: '3'}});
+    eq(artifactSummary(a, index), 'Looks at customer tier, order total, country and weight and gives the fee and the days. The first of its 8 rows that matches decides.');
+    const t = a.ruleSet.decisionTable;
+    const say = (table, n) => rowSentence(table, table.rows[n - 1]).map(p => p.text).join('');
+    eq(say(t, 1), 'When customer tier is PLATINUM, the fee is 0.00 and days is 2.');
+    eq(say(t, 2), 'When order total is at least 75, country is US or CA and weight is at most 20, the fee is 0.00 and days is 3.');
+    eq(say(t, 6), 'When country is US or CA and weight is more than 20, the fee is parcel weight times 0.6 and days is 6.');
+    eq(cellText({plain: [{t: 'op', text: 'at least'}, {t: 'placeholder', key: 'k', defaultValue: '5', text: 'k (default 5)'}]}), 'at least 5 by default');
+    eq(cellText({plain: [{t: 'placeholder', key: 'k', defaultValue: '•••', text: 'x'}], placeholders: [{key: 'k', defaultValue: '•••', hidden: true}]}), 'k', 'a masked one shows its name only');
+    const mixed = {text: 'X-${part:A}-Y, ${k:5}', plain: [{t: 'literal', text: 'X-'}, {t: 'placeholder', key: 'part', defaultValue: 'A', text: 'part (default A)'}, {t: 'literal', text: '-Y'}, {t: 'op', text: 'or'}, {t: 'placeholder', key: 'k', defaultValue: '5', text: 'k (default 5)'}]};
+    eq(cellText(mixed), 'X-A-Y or 5 by default', 'a placeholder inside a text');
+    eq(rendered(cell(mixed, false)).textContent, 'X-A-Y or 5 by default');
+    eq(rowSentence({inputs: [{name: 'x', type: 'int'}], outputs: [{name: 'y', type: 'int'}]}, {inputs: [{any: true}], outputs: [{}]}).map(p => p.text).join(''), 'Always, the y is nothing.');
+    eq(['java.math.BigDecimal', 'int', 'java.lang.String', 'java.time.LocalDate', 'boolean', 'com.acme.Tier'].map(typeWords), ['number', 'whole number', 'text', 'date', 'yes or no', 'Tier']);
+    eq(columnLabel('customerTier'), 'customer tier');
+    // What a row says finds the table, and leads to the row
+    const hit = search.query('heavy').flatMap(g => g.hits).find(h => h.artifact.id === 'shippingFee');
+    eq(hit.query, {row: 6});
+    has(hit.snippet.text, 'Row 6: When country');
+    const rowOf = (query, id) => { const h = search.query(query).flatMap(g => g.hits).find(h => h.artifact && h.artifact.id === id); return h ? h.query : 'not found'; };
+    eq(rowOf('14.99', 'shippingFee'), {row: 7}, 'a number with a fraction');
+    eq(rowOf('2.50', 'shippingFee'), {row: 3}, 'the fee, not a row with a 2');
+    eq(rowOf('GB-BOOK', 'salesTax'), {row: 5}, 'the row with the whole code');
+    eq(rowOf('DE groceries', 'salesTax'), {row: 7}, 'the first row that says every word');
+    eq(rowOf('shippingFee 14.99', 'shippingFee'), {row: 7}, 'the name of the table and a cell');
+    eq(rowOf('0.6', 'shippingFee'), {row: 6}, 'a script cell');
+    eq(rowOf('shippingFee', 'shippingFee'), undefined, 'the name alone opens the table');
+    eq(rowOf('14.98', 'shippingFee'), 'not found');
+    eq(index.byPackage.get('rules/pricing').counts.decisiontable, 1);
+    ok(index.bindingPaths.get('customer').reads.has('customer.tier'), 'an input script reads');
+    // The descriptor says rule set, for older pages; one without the section stays a rule set
+    eq(index.byId.get('pricingRules').type, 'ruleset');
+});
+
+test('combined conditions keep their meaning', () => {
+    const script = (text, words) => ({kind: 'script', language: 'java', text, plain: {complete: true, tokens: [{t: 'raw', text: words}]}});
+    const compiled = {kind: 'compiled', signature: 'boolean test(Order order)'};
+    const both = (operator, ...operands) => ({kind: 'composite', operator, operands});
+    const big = script('ctx.total > 5', 'total is more than 5'), small = script('ctx.total < 9', 'total is less than 9');
+    const said = {
+        'not (total is more than 5)': both('!', big),
+        'total is more than 5 and total is less than 9': both('&&', big, small),
+        'total is more than 5 or boolean test(Order order)': both('||', big, compiled),
+        'total is more than 5 or total is less than 9 but not both': both('^', big, small),
+        'not (total is more than 5 and total is less than 9)': both('!', both('&&', big, small)),
+        'total is more than 5 and (a or b)': both('&&', big, script('ctx.a || ctx.b', 'a or b')),
+        'total is more than 5 or not (total is less than 9)': both('||', big, both('!', small))
+    };
+    for (const [words, e] of Object.entries(said)) {
+        eq(plainText(e), words);
+        eq(rendered(plainTokens(e)).textContent, words, 'drawn');
+    }
+    const code = e => rendered(rawCode(e)).textContent;
+    eq(code(both('!', big)), '!(ctx.total > 5)');
+    eq(code(both('||', big, compiled)), 'ctx.total > 5 || boolean test(Order order)');
+    eq(code(both('!', both('&&', big, small))), '!(ctx.total > 5 && ctx.total < 9)');
+    // In a cell of a decision table: never empty, which would say that any value will do
+    const drawn = (e, raw) => rendered(cell({expression: e}, raw)).textContent.trim();
+    eq(drawn(both('&&', compiled, compiled), false), 'compiled code');
+    eq(drawn(both('!', compiled), true), 'compiled code');
+    eq(drawn(both('&&', big, compiled), false).replace(/\s+/g, ' '), 'total is more than 5 and compiled code');
+    eq(drawn(both('!', big), true), '!(ctx.total > 5)');
+    eq(cellText({expression: both('&&', compiled, compiled)}), 'what compiled code says');
+    eq(cellText({expression: both('&&', big, compiled)}), 'total is more than 5 and compiled code');
+});
+
+test('rule file formats', () => {
+    const rule = (id, format, source) => ({id, name: id, type: 'rule', kind: 'xml-script', ...(format ? {format} : {}), source: {type: 'xml', resource: source}, packageId: 'rules', registered: true, rule: {given: {kind: 'script', language: 'js', text: 'true'}, then: []}});
+    eq(kindLabel(rule('a', 'yaml')), 'YAML · JavaScript');
+    eq(kindLabel(rule('a', 'json')), 'JSON · JavaScript');
+    eq(kindLabel(rule('a')), 'XML · JavaScript', 'a descriptor before 1.2');
+    eq(kindLabel({type: 'ruleset', kind: 'xml', format: 'yaml', ruleSet: {validating: true, members: []}}), 'YAML · validating');
+    eq(formatsLabel([rule('a', 'yaml'), rule('b', 'xml'), rule('c', 'yaml')]), 'XML, YAML');
+    eq(formatsLabel([rule('a', 'json')]), 'JSON');
+    const d = {...descriptor, artifacts: [rule('a', 'yaml', 'rules/a.yaml'), rule('b', 'yaml', 'rules/a.yaml'), rule('c', 'xml', 'rules/c.xml')], references: [], bindings: [], problems: [{code: 'MISSING_DESCRIPTION', artifact: 'a', severity: 'info'}], packages: [{id: 'rules', kind: 'xml'}], beans: undefined};
+    const i = buildIndex(d);
+    eq(kindCaption('rule', i.kindCounts), '2 YAML · 1 XML');
+    eq(kindCaption('rule', buildIndex({...d, artifacts: d.artifacts.slice(0, 2)}).kindCounts), 'All defined in YAML');
+    has(problemExplanation(d.problems[0], i).fix, 'YAML file');
 });
 
 test('script languages: one, none, mixed', () => {
@@ -333,7 +420,7 @@ import {roundedPath, absolutePositions} from '/rulii-explorer/app/graph-engine/l
 
 test('dependency graph model: nodes, missing targets, focus and filters', () => {
     const full = fullGraph(index);
-    eq(full.nodes.size, 32, '30 artifacts + 2 missing targets');
+    eq(full.nodes.size, 35, '33 artifacts + 2 missing targets');
     ok(full.nodes.has('missing:prefixRule'), 'prefixRule is a missing node');
     ok(full.nodes.has('missing:RangeCheckRule'), 'the mismatched lookup is a missing node too');
     eq(full.edges.filter(e => e.resolution === 'unresolved').length, 2);
@@ -345,7 +432,7 @@ test('dependency graph model: nodes, missing targets, focus and filters', () => 
     const filtered = filterGraph(focus, {types: new Set(['ruleset', 'ruleflow']), packageId: ''});
     eq(filtered.nodes.size, 2);
     const elk = toElk(full, index, true);
-    eq(elk.children.map(c => c.id), ['group:c:Fulfilment', 'group:c:Orders', 'group:c:Orders/Approval', 'group:c:Orders/Validation', 'group:c:Pricing', 'group:c:Pricing/Catalogue', 'group:c:Pricing/Loyalty', 'group:c:Risk', 'group:missing'], 'grouped by category when the application uses them');
+    eq(elk.children.map(c => c.id), ['group:c:Fulfilment', 'group:c:Orders', 'group:c:Orders/Approval', 'group:c:Orders/Checkout', 'group:c:Orders/Validation', 'group:c:Pricing', 'group:c:Pricing/Catalogue', 'group:c:Pricing/Loyalty', 'group:c:Pricing/Tax', 'group:c:Risk', 'group:missing'], 'grouped by category when the application uses them');
     const plainIndex = buildIndex(JSON.parse(JSON.stringify(descriptor), (k, v) => k === 'category' ? undefined : v));
     eq(toElk(fullGraph(plainIndex), plainIndex, true).children.map(c => c.id), ['group:com.acme.order.config', 'group:com.acme.order.rules', 'group:rules/order', 'group:rules/pricing', 'group:missing'], 'by package otherwise');
     ok(full.nodes.get('orderValidationRules').width > 120 && full.nodes.get('orderValidationRules').caption === '8 rules · validating', 'measured node with caption');
@@ -384,7 +471,7 @@ test('layout helpers', () => {
 });
 
 import {beanDeclarations, beanMember, constraintFamily} from '/rulii-explorer/app/descriptor/indexes.js';
-import {beanSummary, beansOverviewSubtitle, constraintKindsCaption, problemExplanation} from '/rulii-explorer/app/descriptor/summaries.js';
+import {beanSummary, constraintKindsCaption, problemExplanation} from '/rulii-explorer/app/descriptor/summaries.js';
 import {beanKindLabel, beanExpressionsOf} from '/rulii-explorer/app/descriptor/format.js';
 import {buildBeansMap} from '/rulii-explorer/app/features/bean/overview.js';
 import {beansGraph, focusBeansGraph, toElkBeans, describeBeansGraph} from '/rulii-explorer/app/features/bean/graph-model.js';
@@ -459,7 +546,6 @@ test('bean summaries and problem explanations', () => {
     const customer = index.beans.byId.get('com.acme.order.model.Customer');
     const ctext = beanSummary(customer, index).map(p => p.text !== undefined ? p.text : p.missing).join('');
     eq(ctext, '7 properties carry 9 constraints, and 1 expression checks the whole customer.', 'the missing @Validate sits on a property, so the summary does not name it');
-    eq(beansOverviewSubtitle(index.beans).slice(0, 44), '3 beans carrying ' + index.beans.counts.constraints + ' constraints in 1 package');
     has(constraintKindsCaption(index.beans), '2 @Expr · 2 @Validate');
     const e = problemExplanation(index.beans.problems[0], index);
     has(e.why, 'Validating a Customer runs ‘tierPolicyRule’ by name');

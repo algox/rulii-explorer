@@ -126,7 +126,7 @@ export function renderParts(parts, ctx) {
                 const a = t.kind === 'instance' ? ctx.index.byId.get(t.id) : null;
                 if (a) return html`<a class=${'rx-target rx-target-' + a.type} href=${routes.artifact(a)} data-hover=${a.id}>${glyph(a.type, {size: 10, undescribed: ctx.index.undescribed.has(a.id)})}${a.name}</a>`;
                 const name = targetName(t, ctx.index);
-                const byName = ctx.index.byType.rule.concat(ctx.index.byType.ruleset, ctx.index.byType.ruleflow).find(x => x.id === t.name);
+                const byName = Object.values(ctx.index.byType).flat().find(x => x.id === t.name);
                 if (byName && t.resolution !== 'unresolved') return html`<a class=${'rx-target rx-target-' + byName.type} href=${routes.artifact(byName)} data-hover=${byName.id}>${glyph(byName.type, {size: 10})}${byName.name}</a>`;
                 return html`<span class="rx-target rx-target-missing" title=${t.resolution === 'unresolved' ? 'Nothing with this name is registered' : 'Resolved at run time'}>‘${name}’</span>`;
             }

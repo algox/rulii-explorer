@@ -108,7 +108,7 @@ public class RuliiExplorerProperties {
     public static class Ui {
 
         /** Serve the single-page app. Turn off to keep the JSON endpoint only. */
-        private boolean enabled = false;
+        private boolean enabled = true;
 
         /** Where the UI is served. */
         private String path = "/rulii";
@@ -167,12 +167,13 @@ public class RuliiExplorerProperties {
         private ShowValues showValues = ShowValues.NEVER;
 
         /**
-         * Key globs whose values stay hidden ({@code *} any run, {@code ?} one character, case-insensitive,
+         * Key globs that are masked: neither the value nor the default written in the script is shown, whether
+         * values are on or off ({@code *} any run, {@code ?} one character, case-insensitive,
          * whole key). Setting this replaces the default list; use {@code additional-exclude} to add to it.
          */
         private List<String> exclude = new ArrayList<>(PlaceholderFilter.DEFAULT_EXCLUDES);
 
-        /** Key globs hidden on top of {@code exclude}. */
+        /** Key globs masked on top of {@code exclude}. */
         private List<String> additionalExclude = new ArrayList<>();
 
         public Placeholders() {

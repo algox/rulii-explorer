@@ -1,0 +1,20 @@
+# Sales tax: a decision table whose rows are in a file of their own.
+scripting:
+  defaultLanguage: js
+defaults:
+  category: Pricing/Tax
+
+decisionTables:
+  - name: salesTax
+    description: Tax rate by country, kind of goods and order date.
+    tags: tax
+    hitPolicy: UNIQUE
+    noMatch: ERROR
+    inputs:
+      - { name: country, type: java.lang.String }
+      - { name: goods, type: java.lang.String, binding: goodsKind }
+      - { name: orderDate, type: java.time.LocalDate, expr: ctx.order.orderDate }
+    outputs:
+      - { name: rate, type: java.math.BigDecimal }
+      - { name: taxCode, type: java.lang.String }
+    rows: { file: sales-tax.csv }

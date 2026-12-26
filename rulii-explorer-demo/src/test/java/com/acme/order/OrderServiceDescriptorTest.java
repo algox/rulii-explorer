@@ -74,9 +74,11 @@ class OrderServiceDescriptorTest {
         Map<ArtifactType, Long> byType = descriptor.artifacts().stream()
                 .collect(Collectors.groupingBy(Artifact::type, Collectors.counting()));
         assertEquals(22L, byType.get(ArtifactType.RULE));
-        assertEquals(5L, byType.get(ArtifactType.RULESET));
-        assertEquals(3L, byType.get(ArtifactType.RULEFLOW));
-        assertEquals(30, descriptor.artifacts().size());
+        assertEquals(7L, byType.get(ArtifactType.RULESET), "two of them decision tables");
+        assertEquals(List.of("salesTax", "shippingFee"), descriptor.artifacts().stream()
+                .filter(a -> a.ruleSet() != null && a.ruleSet().decisionTable() != null).map(Artifact::id).toList());
+        assertEquals(4L, byType.get(ArtifactType.RULEFLOW));
+        assertEquals(33, descriptor.artifacts().size());
 
         assertEquals(List.of("com.acme.order.config", "com.acme.order.rules", "rules/order", "rules/pricing"),
                 descriptor.packages().stream().map(p -> p.id()).toList());

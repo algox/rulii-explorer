@@ -26,6 +26,7 @@ import org.rulii.explorer.descriptor.Parameter;
 import org.rulii.explorer.descriptor.Placeholder;
 import org.rulii.explorer.expression.ExpressionAnalysis;
 import org.rulii.explorer.expression.ExpressionAnalyzers;
+import org.rulii.explorer.expression.plain.Placeholders;
 import org.rulii.model.ExpressionInfo;
 import org.rulii.model.MethodDefinition;
 import org.rulii.model.ParameterDefinition;
@@ -34,6 +35,8 @@ import org.rulii.model.action.ChainedAction;
 import org.rulii.model.action.Action;
 import org.rulii.model.condition.Condition;
 import org.rulii.model.function.Function;
+import org.rulii.script.ScriptProcessorFactory;
+import org.rulii.script.ScriptProcessorManager;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -43,7 +46,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Maps rulii {@link ExpressionInfo} to the descriptor's {@link Expression}: scripts get
@@ -56,17 +62,23 @@ import java.util.stream.Collectors;
  */
 final class Expressions {
 
+    /** What a property key looks like, one with a placeholder inside included; an expression has spaces, quotes, operators. */
+    private static final Pattern PROPERTY_KEY = Pattern.compile("[\\w.\\-\\[\\]${}:]+", Pattern.UNICODE_CHARACTER_CLASS);
+
     private final ExpressionAnalyzers analyzers;
     private final PlaceholderFilter placeholderValues;
+    private final PlaceholderFilter unmasked;
 
     /**
      * @param analyzers         the script analyzers.
      * @param placeholderValues which placeholder values to show; null shows none (the default).
+     * @param unmasked          which placeholders are not masked; null masks none.
      */
-    Expressions(ExpressionAnalyzers analyzers, PlaceholderFilter placeholderValues) {
+    Expressions(ExpressionAnalyzers analyzers, PlaceholderFilter placeholderValues, PlaceholderFilter unmasked) {
         super();
         this.analyzers = analyzers;
         this.placeholderValues = placeholderValues;
+        this.unmasked = unmasked;
     }
 
     /** The expression of a condition; null when there is none. */
@@ -149,12 +161,27 @@ final class Expressions {
     }
 
     private Expression script(ExpressionInfo info) {
-        Optional<ExpressionAnalysis> analysis = analyzers.analyze(info.language(), info.sourceText());
+        // Masked before anything reads it, so that no form of the script can carry a masked default.
+        Predicate<String> placeholder = placeholderKeys(info);
+        String text = mask(info.sourceText(), placeholder);
+        Optional<ExpressionAnalysis> analysis = analyzers.analyze(info.language(), text);
         Analysis plain = analysis.map(a -> new Analysis(a.complete(), a.tokens())).orElse(null);
         List<String> reads = analysis.map(ExpressionAnalysis::reads).orElse(List.of());
         List<String> writes = analysis.map(ExpressionAnalysis::writes).orElse(List.of());
-        return new Expression(ExpressionKind.SCRIPT, info.language(), info.sourceText(), placeholders(info), plain,
+        return new Expression(ExpressionKind.SCRIPT, info.language(), text, placeholders(info.sourceText(), info.resolvedText(), placeholder), plain,
                 reads, writes, null, null, null);
+    }
+
+    /**
+     * Which <code>${...}</code> of a script are placeholders. None are in a language that has the syntax itself (Jakarta
+     * EL). In a script that was compiled as written nothing was replaced, so one that holds an expression is the script's
+     * own, such as a template literal of JavaScript; one that holds a property key counts all the same, to be masked.
+     */
+    private static Predicate<String> placeholderKeys(ExpressionInfo info) {
+        ScriptProcessorFactory factory = ScriptProcessorManager.getInstance().getScriptProcessorFactory(info.language());
+        if (factory != null && !factory.resolvesScriptText()) return key -> false;
+        if (!info.sourceText().equals(info.resolvedText())) return key -> true;
+        return key -> PROPERTY_KEY.matcher(key).matches();
     }
 
     /**
@@ -163,15 +190,55 @@ final class Expressions {
      * resolved text itself never reaches the descriptor: only the per-placeholder values that
      * passed the filter do.
      */
-    private List<Placeholder> placeholders(ExpressionInfo info) {
+    List<Placeholder> placeholders(String sourceText, String resolvedText) {
+        return placeholders(sourceText, resolvedText, key -> true);
+    }
+
+    private List<Placeholder> placeholders(String sourceText, String resolvedText, Predicate<String> placeholder) {
         List<Placeholder> found = placeholderValues == null
-                ? PlaceholderValues.asWritten(info.sourceText())
-                : PlaceholderValues.resolve(info.sourceText(), info.resolvedText());
+                ? PlaceholderValues.asWritten(sourceText)
+                : PlaceholderValues.resolve(sourceText, resolvedText);
+        found = found.stream().filter(p -> placeholder.test(p.key())).toList();
         if (found.isEmpty()) return null;
-        if (placeholderValues == null) return found;
         return found.stream()
-                .map(p -> p.value() != null && !placeholderValues.show(p.key(), p.value()) ? p.asHidden() : p)
+                .map(p -> isMasked(p.key(), p.defaultValue()) || isRefused(p.key(), p.value())
+                        ? Placeholder.of(mask(p.key()), p.defaultValue() == null ? null : PlaceholderFilter.MASK).asHidden() : p)
                 .toList();
+    }
+
+    /** A text with the defaults of masked placeholders replaced. */
+    String mask(String sourceText) {
+        return mask(sourceText, key -> true);
+    }
+
+    private String mask(String sourceText, Predicate<String> placeholder) {
+        List<Placeholders.Span> spans = Placeholders.find(sourceText);
+        if (spans.isEmpty()) return sourceText;
+
+        StringBuilder result = new StringBuilder();
+        int at = 0;
+        for (Placeholders.Span span : spans) {
+            if (!placeholder.test(span.key()) || !isMasked(span.key(), span.defaultValue())) continue;
+            String key = mask(span.key());
+            if (span.defaultValue() == null && key.equals(span.key())) continue;
+            result.append(sourceText, at, span.start()).append("${").append(key);
+            if (span.defaultValue() != null) result.append(':').append(PlaceholderFilter.MASK);
+            result.append('}');
+            at = span.end();
+        }
+        return result.append(sourceText, at, sourceText.length()).toString();
+    }
+
+    /** Whether a filter refuses the key, or that of a placeholder inside the key or the default ({@code ${a:${b:c}}}). */
+    private boolean isMasked(String key, String defaultValue) {
+        if (unmasked != null && !unmasked.show(key, defaultValue) || isRefused(key, defaultValue)) return true;
+        // The brace ends one that was left open.
+        return Stream.of(key, defaultValue == null ? "" : defaultValue + "}").flatMap(text -> Placeholders.find(text).stream())
+                .anyMatch(s -> isMasked(s.key(), s.defaultValue()));
+    }
+
+    private boolean isRefused(String key, String value) {
+        return placeholderValues != null && value != null && !placeholderValues.show(key, value);
     }
 
     private Expression compiled(MethodDefinition method, Role role) {

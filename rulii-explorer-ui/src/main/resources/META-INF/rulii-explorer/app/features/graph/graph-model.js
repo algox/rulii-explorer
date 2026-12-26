@@ -1,4 +1,4 @@
-import {compareNatural, kindShort, plural, typeLabel, walkCommands} from '../../descriptor/format.js';
+import {formatsLabel, compareNatural, kindShort, plural, typeLabel, walkCommands} from '../../descriptor/format.js';
 import {dependencyOptions} from '../../graph-engine/layout.js';
 import {FONT_CAPTION, FONT_NAME, FONT_MONO, textWidth} from '../../graph-engine/vendor.js';
 
@@ -58,6 +58,7 @@ export function fullGraph(index) {
 
 function artifactNode(a, index) {
     const caption = a.type === 'ruleset' ? plural(a.ruleSet.members.length, 'rule') + (a.ruleSet.validating ? ' · validating' : '')
+        : a.type === 'decisiontable' ? plural(a.ruleSet.decisionTable.rows.length, 'row')
         : a.type === 'ruleflow' ? plural(countSteps(a), 'step')
         : kindShort(a).replace(/^Validator · r:/, 'validator · ');
     const category = index.categories && index.categories.of.get(a.id);
@@ -182,7 +183,7 @@ export function toElk(graph, index, grouped) {
 }
 
 function typeRank(n) {
-    return {ruleflow: 0, ruleset: 1, rule: 2, missing: 3}[n.type] || 4;
+    return {ruleflow: 0, ruleset: 1, decisiontable: 1, rule: 2, missing: 3}[n.type] || 4;
 }
 
 /** The group label: "rules/order  XML · 11 artifacts", or "Pricing/Loyalty  5 artifacts" for a category. */
@@ -195,7 +196,7 @@ export function groupLabel(key, graph, index) {
     }
     const entry = index.byPackage.get(key);
     const n = [...graph.nodes.values()].filter(x => x.packageId === key).length;
-    const kind = entry ? (entry.pkg.kind === 'xml' ? 'XML' : 'Java') : '';
+    const kind = entry ? (entry.pkg.kind === 'xml' ? formatsLabel(entry.artifacts) : 'Java') : '';
     return {name: key || '(default package)', caption: kind + ' · ' + plural(n, 'artifact'), missing: false};
 }
 

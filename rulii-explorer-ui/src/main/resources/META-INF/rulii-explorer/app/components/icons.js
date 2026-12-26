@@ -48,10 +48,13 @@ export function icon(name, options = {}) {
     return html`<svg class=${'rx-icon ' + (options.class || '')} width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${width} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${PATHS[name]}></path></svg>`;
 }
 
+/** The decision table glyph, a heading over two columns, on a 12-box; the graphs draw it too. */
+export const TABLE_GLYPH = 'M1.8.8H10.2A1 1 0 0 1 11.2 1.8V4H.8V1.8A1 1 0 0 1 1.8.8zM.8 5.2H5V11.2H1.8A1 1 0 0 1 .8 10.2zM6.2 5.2H11.2V10.2A1 1 0 0 1 10.2 11.2H6.2z';
+
 /**
- * The type glyph: circle (rule), rounded square (rule set), hexagon (rule flow). A dashed
+ * The type glyph: circle (rule), rounded square (rule set), hexagon (rule flow), table (decision table). A dashed
  * outline marks an artifact that could not be described; a neutral dot marks a binding.
- * @param {'rule'|'ruleset'|'ruleflow'|'binding'} type
+ * @param {'rule'|'ruleset'|'decisiontable'|'ruleflow'|'binding'} type
  * @param {{size?: number, undescribed?: boolean}} [options]
  */
 export function glyph(type, options = {}) {
@@ -66,6 +69,8 @@ export function glyph(type, options = {}) {
     switch (type) {
         case 'ruleset':
             return html`<svg class=${cls} width=${size} height=${size} viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="2.5"></rect></svg>`;
+        case 'decisiontable':
+            return html`<svg class=${cls} width=${size} height=${size} viewBox="0 0 12 12" aria-hidden="true"><path d=${TABLE_GLYPH}></path></svg>`;
         case 'ruleflow':
             return html`<svg class=${cls} width=${size} height=${size} viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,0.8 10.5,3.4 10.5,8.6 6,11.2 1.5,8.6 1.5,3.4"></polygon></svg>`;
         case 'binding':

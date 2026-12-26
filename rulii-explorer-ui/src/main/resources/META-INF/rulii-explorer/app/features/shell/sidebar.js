@@ -29,6 +29,7 @@ class RxSidebar extends RxElement {
             ${ready && index.categories.has ? this.categories(index, current, expanded) : nothing}
             ${ready ? this.group('ruleflow', index.byType.ruleflow, current, index) : nothing}
             ${ready ? this.ruleSets(index, current, expanded) : nothing}
+            ${ready ? this.group('decisiontable', index.byType.decisiontable, current, index) : nothing}
             ${ready ? this.rules(index, current, expanded) : nothing}
             <div class="rx-sidebar-foot">${descriptor ? html`Descriptor ${descriptor.descriptorVersion}${descriptor.application && descriptor.application.ruliiVersion && descriptor.application.ruliiVersion !== 'unknown' ? html` · rulii ${descriptor.application.ruliiVersion}` : nothing}` : 'Descriptor 1.0'}</div>
         </nav>`;
@@ -186,7 +187,7 @@ class RxSidebar extends RxElement {
     row(a, current, index, child = false, toggle = null) {
         const worst = index.worstByArtifact.get(a.id);
         const undescribed = index.undescribed.has(a.id);
-        const link = html`<a class=${'rx-nav-row' + (child ? ' rx-nav-row-child' : '')} href=${routes.artifact(a)} aria-current=${current === a.id ? 'page' : nothing} title=${a.description || a.name}>
+        const link = html`<a class=${'rx-nav-row' + (child ? ' rx-nav-row-child' : '')} href=${routes.artifact(a)} aria-current=${current === a.id ? 'page' : nothing} title=${a.description || a.name} @click=${(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) this.store.sidebarPick = a.id; }}>
             ${glyph(a.type, {size: child ? 10 : 12, undescribed})}
             <span class="rx-name">${a.name}</span>
             ${a.type === 'rule' ? languageTag(a, {nonDefaultOnly: true, small: true}) : nothing}

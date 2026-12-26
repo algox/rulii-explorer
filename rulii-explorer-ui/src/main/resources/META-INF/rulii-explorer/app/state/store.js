@@ -141,6 +141,9 @@ class Store extends EventTarget {
         this.set({sidebarWidth: next});
     }
 
+    /** The artifact just clicked in the sidebar: the reader is looking at it there, so the sidebar stays as it is. Not state: nothing renders it. */
+    sidebarPick = null;
+
     toggleExpanded(packageId) {
         const expanded = new Set(this.#state.expanded);
         if (expanded.has(packageId)) expanded.delete(packageId);

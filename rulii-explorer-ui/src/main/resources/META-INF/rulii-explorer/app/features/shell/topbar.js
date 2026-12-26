@@ -1,7 +1,7 @@
 import {html, nothing} from 'lit';
 import {RxElement} from '../../components/base.js';
 import {glyph, icon, logo} from '../../components/icons.js';
-import {externalSourcesAllowed, sourceLabel} from '../../descriptor/source.js';
+import {exportedAt, externalSourcesAllowed, sourceLabel} from '../../descriptor/source.js';
 import {routes} from '../../routing/router.js';
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -23,6 +23,7 @@ class RxTopbar extends RxElement {
             </div>
             <div class="rx-app-name">
                 ${name ? html`<span>${name}</span>` : status === 'loading' ? html`<span class="rx-sk" style="width: 120px; height: 14px"></span>` : nothing}
+                ${exportedAt() && !externalSourcesAllowed() && this.state.source && this.state.source.kind === 'application' ? html`<span class="rx-exported" title="A copy, written then. It does not follow later changes.">Exported ${exportedAt()}</span>` : nothing}
                 ${this.sourceChip()}
                 ${this.sectionSwitch()}
             </div>
@@ -61,11 +62,13 @@ class RxTopbar extends RxElement {
         if (!externalSourcesAllowed()) return nothing;
         const source = this.state.source || {kind: 'application'};
         const label = sourceLabel(source);
-        const title = source.kind === 'application' ? 'This application’s rules, live. Open another descriptor…'
+        const copy = source.kind === 'application' && exportedAt();
+        const title = copy ? 'A copy of this application’s rules, written then. Open another descriptor…'
+            : source.kind === 'application' ? 'This application’s rules, live. Open another descriptor…'
             : source.kind === 'file' ? 'From the file ' + source.name + '. Open another descriptor…'
             : 'From ' + source.url + '. Open another descriptor…';
         return html`<button type="button" class=${'rx-source-chip rx-source-chip-' + source.kind} title=${title} aria-label=${'Descriptor source: ' + label + '. Open another descriptor'} @click=${() => this.store.set({sourceOpen: true})}>
-            ${source.kind === 'application' ? html`<span class="rx-source-dot"></span>` : icon(source.kind === 'file' ? 'file' : 'globe', {size: 12, width: 2})}
+            ${source.kind === 'application' && !copy ? html`<span class="rx-source-dot"></span>` : icon(source.kind === 'url' ? 'globe' : 'file', {size: 12, width: 2})}
             <span class="rx-source-chip-text">${label}</span>
             ${icon('chevronDown', {size: 11, width: 2.2})}
         </button>`;

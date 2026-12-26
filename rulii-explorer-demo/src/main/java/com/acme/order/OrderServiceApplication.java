@@ -23,8 +23,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * The rulii explorer showcase: an order-processing service whose rules, rule sets and flows
- * exercise every artifact kind the explorer can show. Rules come from XML files, from
- * {@code @Rule} classes and from Java builders; two deliberate defects make the problems list
+ * exercise every artifact kind the explorer can show. Rules come from XML and YAML files
+ * (decision tables among them), from {@code @Rule} classes and from Java builders; two deliberate defects make the problems list
  * interesting.
  *
  * <p>Run it and open {@code /actuator/rulii} (JSON) or {@code /rulii/} (UI).
@@ -34,7 +34,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 @SpringBootApplication
 @RuleScan(scanBasePackages = "com.acme.order.rules",
-        xmlLocations = {"classpath:rules/order/", "classpath:rules/pricing/"})
+        xmlLocations = {"classpath:rules/order/", "classpath:rules/pricing/"},
+        yamlLocations = {"classpath:rules/order/", "classpath:rules/pricing/"})
 public class OrderServiceApplication {
 
     public static void main(String[] args) {

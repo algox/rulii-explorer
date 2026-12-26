@@ -37,12 +37,15 @@ public interface PlaceholderFilter {
     /** The key patterns hidden by default: the usual names of secrets. Case-insensitive globs. */
     List<String> DEFAULT_EXCLUDES = List.of("*password*", "*secret*", "*token*", "*credential*", "*private*");
 
+    /** What a masked default reads as: {@value}. */
+    String MASK = "\u2022\u2022\u2022";
+
     /** Shows every value. Combine with {@link #excluding(Collection)} to hide some. */
     PlaceholderFilter SHOW_ALL = (key, value) -> true;
 
     /**
      * @param key   the property key as written in the placeholder.
-     * @param value the value the script compiled with.
+     * @param value the value the script compiled with, or the default written in it; null when there is none.
      * @return true to show the value, false to report the placeholder as hidden.
      */
     boolean show(String key, String value);

@@ -94,8 +94,8 @@ class RxStates extends RxElement {
             ${arcs(116)}
             <div class="rx-state-body">
                 <h2>No rules in ${name} yet</h2>
-                <p>The explorer is connected, but the rule registry is empty. Rules, rule sets and flows you define with <span class="rx-chip">@Rule</span>, the rulii builders or rulii XML appear here as soon as the application starts.</p>
-                <p class="rx-small">Using XML files? Check that <span class="rx-mono">@RuleScan(xmlLocations = …)</span> points at them.</p>
+                <p>The explorer is connected, but the rule registry is empty. Rules, rule sets, decision tables and flows appear here once they are in it.</p>
+                <p class="rx-small">With Spring, check that <span class="rx-mono">@RuleScan</span> covers your packages, and that its <span class="rx-mono">xmlLocations</span> or <span class="rx-mono">yamlLocations</span> point at your rule files. Without it, register them with the <span class="rx-mono">RuleRegistry</span> the explorer was given.</p>
                 <div class="rx-state-actions">
                     <a class="rx-link rx-link-arrow" href="https://www.rulii.org" target="_blank" rel="noopener">Read the getting-started guide${icon('arrowRight', {size: 14})}</a>
                     <button type="button" class="rx-btn rx-btn-secondary" @click=${() => location.reload()}>Reload</button>

@@ -1,5 +1,6 @@
 import {expressionsOf, identifierWords, plainText, typeLabel, compareNatural, beanExpressionsOf} from '../descriptor/format.js';
 import {beanDeclarations} from '../descriptor/indexes.js';
+import {rowSentence} from '../descriptor/summaries.js';
 
 /**
  * The in-memory search index (SOLUTION §9.1): field-weighted, prefix and light fuzzy matching
@@ -72,7 +73,7 @@ export function buildSearch(descriptor, index) {
                 if (!grouped.has(key)) grouped.set(key, {type: key, label: typeLabel(key, true), hits: []});
                 grouped.get(key).hits.push(hit);
             }
-            const order = ['rule', 'ruleset', 'ruleflow', 'binding', 'bean'];
+            const order = ['rule', 'ruleset', 'decisiontable', 'ruleflow', 'binding', 'bean'];
             return [...grouped.values()].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
         }
     };
@@ -106,8 +107,24 @@ function artifactDoc(a, index) {
         packageId: (a.packageId || '').toLowerCase(),
         category: category ? category.path.toLowerCase() : '',
         tags,
-        expressions, keywords, paths: [...paths]
+        expressions, keywords, paths: [...paths], rows: tableRows(a)
     };
+}
+
+/** The words of what a row says, and of a query looking for it: as written (GB-BOOK), and their parts. The dot stays: 14.99 is one word. */
+function rowWords(text) {
+    const lower = text.toLowerCase();
+    return [...lower.split(/\s+/), ...lower.split(/[^a-z0-9.]+/)].filter(Boolean);
+}
+
+/** The rows of a decision table as text, so that what a cell says finds the table and the row. */
+function tableRows(a) {
+    const t = a.ruleSet && a.ruleSet.decisionTable;
+    if (!t) return null;
+    return t.rows.map(r => {
+        const said = rowSentence(t, r).map(p => p.text).join('');
+        return {number: r.number, said, words: rowWords(said + ' ' + [...r.inputs, ...r.outputs].map(c => c.text || '').join(' ') + ' ' + (r.id || '') + ' ' + (r.description || ''))};
+    });
 }
 
 /**
@@ -167,6 +184,8 @@ function score(doc, terms, whole) {
     let total = 0;
     let bestSnippet = null;
     let bestSnippetScore = 0;
+    const wanted = doc.rows ? rowWords(whole) : [];
+    let inRows = false;
     const nameMatches = [];
     for (const term of terms) {
         let best = 0;
@@ -207,17 +226,34 @@ function score(doc, terms, whole) {
                 if (s > bestSnippetScore) { bestSnippet = {label: e.label, expression: e.expression}; bestSnippetScore = s; }
             }
         }
+        // Rows of a decision table: 99 is there when it is part of a whole word that is, 14.99
+        if (doc.rows && best <= 30) {
+            const words = [term, ...wanted.filter(w => w.includes(term))];
+            if (doc.rows.some(r => words.some(w => says(r, w)))) { best = Math.max(best, 20); inRows = true; }
+        }
         // Package
         if (doc.packageId && doc.packageId.includes(term)) best = Math.max(best, 12);
         if (!best) return null;
         total += best;
     }
     if (doc.nameLower === whole) total += 40;
+    const row = inRows ? bestRow(doc.rows, [...new Set([...wanted, ...terms])]) : null;
+    if (row) bestSnippet = {label: null, text: 'Row ' + row.number + ': ' + row.said};
     return {
-        kind: doc.kind, type: doc.type, artifact: doc.artifact, binding: doc.binding, bean: doc.bean, name: doc.name,
+        kind: doc.kind, type: doc.type, artifact: doc.artifact, binding: doc.binding, bean: doc.bean, name: doc.name, query: row ? {row: row.number} : undefined,
         score: total, nameMatches: merge(nameMatches),
         snippet: bestSnippet || (doc.description ? {label: null, text: doc.description} : null)
     };
+}
+
+function says(row, word) {
+    return row.words.some(w => w.startsWith(word));
+}
+
+/** The row that says the most of the words; the first of several. */
+function bestRow(rows, words) {
+    const count = r => words.filter(w => says(r, w)).length;
+    return rows.reduce((best, r) => count(r) > count(best) ? r : best);
 }
 
 /** Levenshtein distance of 1 (one typo), for words of 4+ letters. */

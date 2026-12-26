@@ -1,8 +1,8 @@
 {
-  "descriptorVersion": "1.1",
+  "descriptorVersion": "1.2",
   "application": {
     "name": "order-service",
-    "ruliiVersion": "2.3.0",
+    "ruliiVersion": "2.4.0-SNAPSHOT",
     "explorerVersion": "1.3.0-SNAPSHOT",
     "placeholderValues": true
   },
@@ -30,6 +30,7 @@
       "name": "AgeCheckRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Customers must be adults.",
@@ -82,6 +83,7 @@
       "name": "ApproveOrderRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Low-risk orders are approved automatically.",
@@ -201,6 +203,7 @@
       "name": "BulkOrderRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Large orders earn a bonus on top of their points.",
@@ -347,6 +350,7 @@
       "name": "CreditLimitRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "The order must fit within the customer's remaining credit.",
@@ -417,6 +421,7 @@
       "name": "DeliveryWindowRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Works out how many days the customer has allowed for delivery.",
@@ -575,6 +580,7 @@
       "name": "EmailFormatRule",
       "type": "rule",
       "kind": "predefined-validator",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Customer email must be a valid address.",
@@ -636,6 +642,7 @@
       "name": "ExpressShippingRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Orders over the express threshold ship express, the rest standard.",
@@ -764,6 +771,7 @@
       "name": "FreeShippingRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Orders over the threshold ship for free.",
@@ -861,6 +869,7 @@
       "name": "LoyaltyPointsRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Orders above the minimum earn a point per currency unit, twice that for VIP customers.",
@@ -1041,6 +1050,7 @@
       "name": "ManualReviewRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Orders with a notable fraud score are queued for a human to review.",
@@ -1127,6 +1137,7 @@
       "name": "MinTotalRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Order total must meet the configured minimum.",
@@ -1188,6 +1199,7 @@
       "name": "PhoneFormatRule",
       "type": "rule",
       "kind": "predefined-validator",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Customer phone must look like a phone number.",
@@ -1248,6 +1260,7 @@
       "name": "SeniorDiscountRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Customers at or above the senior age get a small extra discount.",
@@ -1352,6 +1365,7 @@
       "name": "ShippingAddressRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Orders must have a shipping address.",
@@ -1400,6 +1414,7 @@
       "name": "SplitShipmentRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Large orders go out in several parcels.",
@@ -1592,6 +1607,7 @@
       "name": "VipDiscountRule",
       "type": "rule",
       "kind": "xml-script",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "VIP customers get the configured discount.",
@@ -1641,11 +1657,11 @@
           {
             "kind": "script",
             "language": "el",
-            "text": "#ctx.order.discount = ${pricing.vipDiscount:0.10}",
+            "text": "#ctx.order.discount = ${pricing.vipDiscount:•••}",
             "placeholders": [
               {
                 "key": "pricing.vipDiscount",
-                "defaultValue": "0.10",
+                "defaultValue": "•••",
                 "hidden": true
               }
             ],
@@ -1670,9 +1686,9 @@
                 },
                 {
                   "t": "placeholder",
-                  "text": "pricing.vipDiscount (default 0.10)",
+                  "text": "pricing.vipDiscount (default •••)",
                   "key": "pricing.vipDiscount",
-                  "defaultValue": "0.10"
+                  "defaultValue": "•••"
                 }
               ]
             },
@@ -2059,6 +2075,7 @@
       "name": "approvalRules",
       "type": "ruleset",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Approves an order or sends it for manual review, based on its fraud score.",
@@ -2101,6 +2118,7 @@
       "name": "fulfilmentRules",
       "type": "ruleset",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Decides how an approved order ships.",
@@ -2137,6 +2155,7 @@
       "name": "loyaltyRules",
       "type": "ruleset",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Awards loyalty points and the perks that come with them.",
@@ -2179,6 +2198,7 @@
       "name": "orderValidationRules",
       "type": "ruleset",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Checks that an order is complete and valid before it is processed.",
@@ -2284,6 +2304,7 @@
       "name": "pricingRules",
       "type": "ruleset",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Applies discounts and shipping costs to an order.",
@@ -2321,10 +2342,1592 @@
       }
     },
     {
+      "id": "salesTax",
+      "name": "salesTax",
+      "type": "ruleset",
+      "kind": "xml",
+      "format": "yaml",
+      "registered": true,
+      "packageId": "rules/pricing",
+      "description": "Tax rate by country, kind of goods and order date.",
+      "category": "Pricing/Tax",
+      "tags": [
+        "tax"
+      ],
+      "source": {
+        "type": "xml",
+        "resource": "classpath:rules/pricing/tax.yaml",
+        "line": 8
+      },
+      "parameters": [ ],
+      "ruleSet": {
+        "validating": false,
+        "resultType": "org.rulii.decisiontable.Decision",
+        "resultTypeOrigin": "declared",
+        "members": [ ],
+        "decisionTable": {
+          "hitPolicy": "unique",
+          "noMatch": "error",
+          "inputs": [
+            {
+              "name": "country",
+              "type": "java.lang.String",
+              "binding": "country"
+            },
+            {
+              "name": "goods",
+              "type": "java.lang.String",
+              "binding": "goodsKind"
+            },
+            {
+              "name": "orderDate",
+              "type": "java.time.LocalDate",
+              "expression": {
+                "kind": "script",
+                "language": "js",
+                "text": "ctx.order.orderDate",
+                "plain": {
+                  "complete": true,
+                  "tokens": [
+                    {
+                      "t": "binding",
+                      "text": "order order date",
+                      "path": [
+                        "order",
+                        "orderDate"
+                      ]
+                    }
+                  ]
+                },
+                "reads": [
+                  "order.orderDate"
+                ],
+                "writes": [ ]
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "rate",
+              "type": "java.math.BigDecimal"
+            },
+            {
+              "name": "taxCode",
+              "type": "java.lang.String"
+            }
+          ],
+          "rowsFile": "classpath:rules/pricing/sales-tax.csv",
+          "rows": [
+            {
+              "number": 1,
+              "line": 2,
+              "inputs": [
+                {
+                  "text": "CA"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.050"
+                },
+                {
+                  "text": "CA-STD"
+                }
+              ]
+            },
+            {
+              "number": 2,
+              "line": 3,
+              "inputs": [
+                {
+                  "text": "CA"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.050"
+                },
+                {
+                  "text": "CA-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 3,
+              "line": 4,
+              "inputs": [
+                {
+                  "text": "CA"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.000"
+                },
+                {
+                  "text": "CA-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 4,
+              "line": 5,
+              "inputs": [
+                {
+                  "text": "GB"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.200"
+                },
+                {
+                  "text": "GB-STD"
+                }
+              ]
+            },
+            {
+              "number": 5,
+              "line": 6,
+              "inputs": [
+                {
+                  "text": "GB"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.000"
+                },
+                {
+                  "text": "GB-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 6,
+              "line": 7,
+              "inputs": [
+                {
+                  "text": "GB"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.000"
+                },
+                {
+                  "text": "GB-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 7,
+              "line": 8,
+              "inputs": [
+                {
+                  "text": "DE"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.190"
+                },
+                {
+                  "text": "DE-STD"
+                }
+              ]
+            },
+            {
+              "number": 8,
+              "line": 9,
+              "inputs": [
+                {
+                  "text": "DE"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.070"
+                },
+                {
+                  "text": "DE-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 9,
+              "line": 10,
+              "inputs": [
+                {
+                  "text": "DE"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.070"
+                },
+                {
+                  "text": "DE-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 10,
+              "line": 11,
+              "inputs": [
+                {
+                  "text": "FR"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.200"
+                },
+                {
+                  "text": "FR-STD"
+                }
+              ]
+            },
+            {
+              "number": 11,
+              "line": 12,
+              "inputs": [
+                {
+                  "text": "FR"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.055"
+                },
+                {
+                  "text": "FR-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 12,
+              "line": 13,
+              "inputs": [
+                {
+                  "text": "FR"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.055"
+                },
+                {
+                  "text": "FR-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 13,
+              "line": 14,
+              "inputs": [
+                {
+                  "text": "ES"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.210"
+                },
+                {
+                  "text": "ES-STD"
+                }
+              ]
+            },
+            {
+              "number": 14,
+              "line": 15,
+              "inputs": [
+                {
+                  "text": "ES"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.040"
+                },
+                {
+                  "text": "ES-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 15,
+              "line": 16,
+              "inputs": [
+                {
+                  "text": "ES"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.040"
+                },
+                {
+                  "text": "ES-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 16,
+              "line": 17,
+              "inputs": [
+                {
+                  "text": "IT"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.220"
+                },
+                {
+                  "text": "IT-STD"
+                }
+              ]
+            },
+            {
+              "number": 17,
+              "line": 18,
+              "inputs": [
+                {
+                  "text": "IT"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.040"
+                },
+                {
+                  "text": "IT-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 18,
+              "line": 19,
+              "inputs": [
+                {
+                  "text": "IT"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.040"
+                },
+                {
+                  "text": "IT-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 19,
+              "line": 20,
+              "inputs": [
+                {
+                  "text": "NL"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.210"
+                },
+                {
+                  "text": "NL-STD"
+                }
+              ]
+            },
+            {
+              "number": 20,
+              "line": 21,
+              "inputs": [
+                {
+                  "text": "NL"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.090"
+                },
+                {
+                  "text": "NL-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 21,
+              "line": 22,
+              "inputs": [
+                {
+                  "text": "NL"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.090"
+                },
+                {
+                  "text": "NL-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 22,
+              "line": 23,
+              "inputs": [
+                {
+                  "text": "SE"
+                },
+                {
+                  "text": "not(BOOKS, GROCERIES)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "BOOKS"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "GROCERIES"
+                    }
+                  ]
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.250"
+                },
+                {
+                  "text": "SE-STD"
+                }
+              ]
+            },
+            {
+              "number": 23,
+              "line": 24,
+              "inputs": [
+                {
+                  "text": "SE"
+                },
+                {
+                  "text": "BOOKS"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.060"
+                },
+                {
+                  "text": "SE-BOOK"
+                }
+              ]
+            },
+            {
+              "number": 24,
+              "line": 25,
+              "inputs": [
+                {
+                  "text": "SE"
+                },
+                {
+                  "text": "GROCERIES"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.120"
+                },
+                {
+                  "text": "SE-FOOD"
+                }
+              ]
+            },
+            {
+              "number": 25,
+              "line": 26,
+              "inputs": [
+                {
+                  "text": "US"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "< 2026-07-01",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "before"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2026-07-01"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.070"
+                },
+                {
+                  "text": "US-OLD"
+                }
+              ]
+            },
+            {
+              "number": 26,
+              "line": 27,
+              "inputs": [
+                {
+                  "text": "US"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": ">= 2026-07-01",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "from"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2026-07-01"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.075"
+                },
+                {
+                  "text": "US-NEW"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shippingFee",
+      "name": "shippingFee",
+      "type": "ruleset",
+      "kind": "xml",
+      "format": "yaml",
+      "registered": true,
+      "packageId": "rules/order",
+      "description": "What an order costs to ship, and how long it takes.",
+      "category": "Orders/Checkout",
+      "tags": [
+        "checkout",
+        "shipping"
+      ],
+      "source": {
+        "type": "xml",
+        "resource": "classpath:rules/order/shipping.yaml",
+        "line": 9
+      },
+      "parameters": [ ],
+      "ruleSet": {
+        "validating": false,
+        "resultType": "org.rulii.decisiontable.Decision",
+        "resultTypeOrigin": "declared",
+        "members": [ ],
+        "decisionTable": {
+          "hitPolicy": "first",
+          "noMatch": "empty",
+          "inputs": [
+            {
+              "name": "customerTier",
+              "type": "java.lang.String",
+              "expression": {
+                "kind": "script",
+                "language": "js",
+                "text": "ctx.customer.tier",
+                "plain": {
+                  "complete": true,
+                  "tokens": [
+                    {
+                      "t": "binding",
+                      "text": "customer tier",
+                      "path": [
+                        "customer",
+                        "tier"
+                      ]
+                    }
+                  ]
+                },
+                "reads": [
+                  "customer.tier"
+                ],
+                "writes": [ ]
+              },
+              "allowedValues": [
+                "PLATINUM",
+                "GOLD",
+                "SILVER",
+                "STANDARD"
+              ]
+            },
+            {
+              "name": "orderTotal",
+              "type": "java.math.BigDecimal",
+              "expression": {
+                "kind": "script",
+                "language": "js",
+                "text": "ctx.order.total",
+                "plain": {
+                  "complete": true,
+                  "tokens": [
+                    {
+                      "t": "binding",
+                      "text": "order total",
+                      "path": [
+                        "order",
+                        "total"
+                      ]
+                    }
+                  ]
+                },
+                "reads": [
+                  "order.total"
+                ],
+                "writes": [ ]
+              }
+            },
+            {
+              "name": "country",
+              "type": "java.lang.String",
+              "binding": "country"
+            },
+            {
+              "name": "weight",
+              "type": "java.math.BigDecimal",
+              "binding": "parcelWeight"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "fee",
+              "type": "java.math.BigDecimal",
+              "defaultCell": {
+                "text": "39.00"
+              }
+            },
+            {
+              "name": "days",
+              "type": "java.lang.Integer",
+              "defaultCell": {
+                "text": "12"
+              }
+            }
+          ],
+          "rowsFile": "classpath:rules/order/shipping.yaml",
+          "rows": [
+            {
+              "number": 1,
+              "id": "platinum",
+              "description": "Platinum customers never pay for shipping.",
+              "line": 23,
+              "inputs": [
+                {
+                  "text": "PLATINUM"
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.00"
+                },
+                {
+                  "text": "2"
+                }
+              ]
+            },
+            {
+              "number": 2,
+              "id": "free",
+              "description": "Free from the threshold on.",
+              "line": 24,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": ">= ${shipping.freeOver:100}",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "at least"
+                    },
+                    {
+                      "t": "placeholder",
+                      "text": "shipping.freeOver (default 100)",
+                      "key": "shipping.freeOver",
+                      "defaultValue": "100"
+                    }
+                  ],
+                  "placeholders": [
+                    {
+                      "key": "shipping.freeOver",
+                      "defaultValue": "100",
+                      "value": "75"
+                    }
+                  ]
+                },
+                {
+                  "text": "US, CA",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "<= 20",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "at most"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "20"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "0.00"
+                },
+                {
+                  "text": "3"
+                }
+              ]
+            },
+            {
+              "number": 3,
+              "id": "gold",
+              "description": "Gold customers pay a reduced fee.",
+              "line": 25,
+              "inputs": [
+                {
+                  "text": "GOLD"
+                },
+                {
+                  "text": "[50..100)",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "50"
+                    },
+                    {
+                      "t": "op",
+                      "text": "to under"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "100"
+                    }
+                  ]
+                },
+                {
+                  "text": "US, CA",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "<= 20",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "at most"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "20"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "2.50"
+                },
+                {
+                  "text": "3"
+                }
+              ]
+            },
+            {
+              "number": 4,
+              "id": "small",
+              "line": 26,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "US, CA",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "<= 2",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "at most"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "4.99"
+                },
+                {
+                  "text": "4"
+                }
+              ]
+            },
+            {
+              "number": 5,
+              "id": "medium",
+              "line": 27,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "US, CA",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "(2..20]",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "over"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2"
+                    },
+                    {
+                      "t": "op",
+                      "text": "to"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "20"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "9.99"
+                },
+                {
+                  "text": "4"
+                }
+              ]
+            },
+            {
+              "number": 6,
+              "id": "heavy",
+              "description": "Heavy parcels are charged by weight.",
+              "line": 28,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "US, CA",
+                  "plain": [
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "> 20",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "more than"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "20"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "= ctx.parcelWeight * 0.6",
+                  "expression": {
+                    "kind": "script",
+                    "language": "js",
+                    "text": "ctx.parcelWeight * 0.6",
+                    "plain": {
+                      "complete": true,
+                      "tokens": [
+                        {
+                          "t": "binding",
+                          "text": "parcel weight",
+                          "path": [
+                            "parcelWeight"
+                          ]
+                        },
+                        {
+                          "t": "op",
+                          "text": "times"
+                        },
+                        {
+                          "t": "literal",
+                          "text": "0.6"
+                        }
+                      ]
+                    },
+                    "reads": [
+                      "parcelWeight"
+                    ],
+                    "writes": [ ]
+                  }
+                },
+                {
+                  "text": "6"
+                }
+              ]
+            },
+            {
+              "number": 7,
+              "id": "abroadSmall",
+              "line": 29,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "not(US, CA)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "<= 2",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "at most"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "14.99"
+                },
+                {
+                  "text": "8"
+                }
+              ]
+            },
+            {
+              "number": 8,
+              "id": "abroad",
+              "line": 30,
+              "inputs": [
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "-",
+                  "any": true
+                },
+                {
+                  "text": "not(US, CA)",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "not"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "US"
+                    },
+                    {
+                      "t": "op",
+                      "text": "or"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "CA"
+                    }
+                  ]
+                },
+                {
+                  "text": "(2..20]",
+                  "plain": [
+                    {
+                      "t": "op",
+                      "text": "over"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "2"
+                    },
+                    {
+                      "t": "op",
+                      "text": "to"
+                    },
+                    {
+                      "t": "literal",
+                      "text": "20"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "text": "29.00"
+                },
+                {
+                  "text": "10"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "checkoutQuoteFlow",
+      "name": "checkoutQuoteFlow",
+      "type": "ruleflow",
+      "kind": "xml",
+      "format": "yaml",
+      "registered": true,
+      "packageId": "rules/order",
+      "description": "Quotes shipping and tax for a cart before the customer pays.",
+      "category": "Orders/Checkout",
+      "tags": [
+        "checkout"
+      ],
+      "source": {
+        "type": "xml",
+        "resource": "classpath:rules/order/shipping.yaml",
+        "line": 33
+      },
+      "parameters": [
+        {
+          "name": "order",
+          "type": "com.acme.order.model.Order",
+          "required": true,
+          "description": "The cart"
+        },
+        {
+          "name": "customer",
+          "type": "com.acme.order.model.Customer",
+          "required": true,
+          "description": "The customer"
+        },
+        {
+          "name": "country",
+          "type": "java.lang.String",
+          "required": true,
+          "description": "Where it ships to"
+        },
+        {
+          "name": "parcelWeight",
+          "type": "java.math.BigDecimal",
+          "required": true,
+          "description": "Weight in kilograms"
+        },
+        {
+          "name": "goodsKind",
+          "type": "java.lang.String",
+          "required": true,
+          "description": "BOOKS, GROCERIES or anything else"
+        }
+      ],
+      "ruleFlow": {
+        "commands": [
+          {
+            "type": "run",
+            "target": {
+              "kind": "instance",
+              "id": "shippingFee",
+              "resolution": "direct"
+            },
+            "as": "shipping"
+          },
+          {
+            "type": "run",
+            "target": {
+              "kind": "instance",
+              "id": "salesTax",
+              "resolution": "direct"
+            },
+            "as": "tax"
+          }
+        ],
+        "returning": {
+          "kind": "script",
+          "language": "js",
+          "text": "ctx.shipping.get('fee')",
+          "plain": {
+            "complete": true,
+            "tokens": [
+              {
+                "t": "binding",
+                "text": "shipping",
+                "path": [
+                  "shipping"
+                ]
+              },
+              {
+                "t": "op",
+                "text": "at"
+              },
+              {
+                "t": "literal",
+                "text": "\"fee\""
+              }
+            ]
+          },
+          "reads": [
+            "shipping"
+          ],
+          "writes": [ ]
+        },
+        "resultType": "java.math.BigDecimal",
+        "resultTypeOrigin": "declared"
+      }
+    },
+    {
       "id": "loyaltyFlow",
       "name": "loyaltyFlow",
       "type": "ruleflow",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Awards points for an approved order and upgrades the customer's tier when they qualify.",
@@ -2435,6 +4038,7 @@
       "name": "nightlyRepriceFlow",
       "type": "ruleflow",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/pricing",
       "description": "Re-checks every catalog item overnight.",
@@ -2536,6 +4140,7 @@
       "name": "orderProcessingFlow",
       "type": "ruleflow",
       "kind": "xml",
+      "format": "xml",
       "registered": true,
       "packageId": "rules/order",
       "description": "Validates, scores, prices and approves an incoming order.",
@@ -2838,6 +4443,22 @@
       "resolution": "direct"
     },
     {
+      "from": "checkoutQuoteFlow",
+      "to": "shippingFee",
+      "type": "runs",
+      "async": false,
+      "path": "commands[0]",
+      "resolution": "direct"
+    },
+    {
+      "from": "checkoutQuoteFlow",
+      "to": "salesTax",
+      "type": "runs",
+      "async": false,
+      "path": "commands[1]",
+      "resolution": "direct"
+    },
+    {
       "from": "com.acme.order.model.Order",
       "to": "com.acme.order.model.Item",
       "type": "cascades",
@@ -3075,6 +4696,16 @@
       "unknownWriters": [ ]
     },
     {
+      "name": "country",
+      "readBy": [
+        "checkoutQuoteFlow",
+        "salesTax",
+        "shippingFee"
+      ],
+      "writtenBy": [ ],
+      "unknownWriters": [ ]
+    },
+    {
       "name": "customer",
       "readBy": [
         "AgeCheckRule",
@@ -3084,12 +4715,14 @@
         "PhoneFormatRule",
         "SeniorDiscountRule",
         "VipDiscountRule",
+        "checkoutQuoteFlow",
         "fraudScoreRule",
         "loyaltyFlow",
         "loyaltyRules",
         "orderProcessingFlow",
         "orderValidationRules",
         "pricingRules",
+        "shippingFee",
         "tierUpgradeRule"
       ],
       "writtenBy": [
@@ -3133,6 +4766,15 @@
       "writtenBy": [
         "nightlyRepriceFlow"
       ],
+      "unknownWriters": [ ]
+    },
+    {
+      "name": "goodsKind",
+      "readBy": [
+        "checkoutQuoteFlow",
+        "salesTax"
+      ],
+      "writtenBy": [ ],
       "unknownWriters": [ ]
     },
     {
@@ -3182,13 +4824,16 @@
         "SplitShipmentRule",
         "StockAvailableRule",
         "approvalRules",
+        "checkoutQuoteFlow",
         "fraudScoreRule",
         "fulfilmentRules",
         "loyaltyFlow",
         "loyaltyRules",
         "orderProcessingFlow",
         "orderValidationRules",
-        "pricingRules"
+        "pricingRules",
+        "salesTax",
+        "shippingFee"
       ],
       "writtenBy": [
         "FreeShippingRule",
@@ -3198,6 +4843,15 @@
         "StockAvailableRule",
         "fraudScoreRule"
       ]
+    },
+    {
+      "name": "parcelWeight",
+      "readBy": [
+        "checkoutQuoteFlow",
+        "shippingFee"
+      ],
+      "writtenBy": [ ],
+      "unknownWriters": [ ]
     },
     {
       "name": "parcels",
@@ -3247,10 +4901,28 @@
       "unknownWriters": [ ]
     },
     {
+      "name": "shipping",
+      "readBy": [
+        "checkoutQuoteFlow"
+      ],
+      "writtenBy": [
+        "checkoutQuoteFlow"
+      ],
+      "unknownWriters": [ ]
+    },
+    {
       "name": "shippingMethod",
       "readBy": [ ],
       "writtenBy": [
         "ExpressShippingRule"
+      ],
+      "unknownWriters": [ ]
+    },
+    {
+      "name": "tax",
+      "readBy": [ ],
+      "writtenBy": [
+        "checkoutQuoteFlow"
       ],
       "unknownWriters": [ ]
     },
@@ -3319,7 +4991,7 @@
       "severity": "info",
       "code": "UNCATEGORISED",
       "artifact": "StockAvailableRule",
-      "message": "No category, while 29 other artifacts have one."
+      "message": "No category, while 32 other artifacts have one."
     },
     {
       "severity": "info",
@@ -4168,7 +5840,7 @@
             "validator": "max",
             "errorCode": "jakarta.validation.constraints.Max.message",
             "severity": "ERROR",
-            "defaultMessage": "Value {0} must not be less than or equal to {1}.",
+            "defaultMessage": "Value {0} must not be greater than {1}.",
             "valueSource": {
               "kind": "binding",
               "name": "quantity"

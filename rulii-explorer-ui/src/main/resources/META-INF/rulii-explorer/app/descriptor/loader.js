@@ -97,6 +97,8 @@ function normalise(d) {
         a.parameters ||= [];
         if (a.rule) a.rule.then ||= [];
         if (a.ruleSet) a.ruleSet.members ||= [];
+        // A decision table is a rule set in the descriptor, for the sake of older pages; here it is a kind of its own.
+        if (a.ruleSet && a.ruleSet.decisionTable) a.type = 'decisiontable';
         if (a.ruleFlow) a.ruleFlow.commands ||= [];
     }
 }

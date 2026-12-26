@@ -1,5 +1,5 @@
 {
-  "descriptorVersion": "1.1",
+  "descriptorVersion": "1.2",
   "application": {
     "name": "order-service",
     "ruliiVersion": "2.2.0",

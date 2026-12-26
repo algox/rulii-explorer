@@ -83,7 +83,7 @@ class DescriptorServiceTest {
         RuliiDescriptors.write(context, file);
 
         String json = Files.readString(file, StandardCharsets.UTF_8);
-        assertTrue(json.startsWith("{\n  \"descriptorVersion\": \"1.1\""), json.substring(0, 60));
+        assertTrue(json.startsWith("{\n  \"descriptorVersion\": \"1.2\""), json.substring(0, 60));
         assertEquals(service.snapshot().descriptor(), DescriptorJson.fromJson(json));
     }
 }

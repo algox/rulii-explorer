@@ -1,6 +1,6 @@
 import {html, nothing, svg} from 'lit';
 import {RxElement} from '../../components/base.js';
-import {glyph} from '../../components/icons.js';
+import {glyph, TABLE_GLYPH} from '../../components/icons.js';
 import {breadcrumb, card, copyLinkButton, typeBadge} from '../../components/common.js';
 import {routes} from '../../routing/router.js';
 import {compareNatural, expressionsOf, shortType, walkCommands} from '../../descriptor/format.js';
@@ -103,7 +103,7 @@ function xrefModel(b, index) {
     const writers = (b.writtenBy || []).map(node).filter(Boolean).map(a => ({artifact: a, sub: writerSub(a, b.name, index)}));
     const maybe = (b.unknownWriters || []).filter(id => !(b.writtenBy || []).includes(id)).map(node).filter(Boolean).map(a => ({artifact: a, maybe: true}));
     const readers = (b.readBy || []).map(node).filter(Boolean).map(a => ({artifact: a}));
-    const order = {ruleflow: 0, ruleset: 1, rule: 2};
+    const order = {ruleflow: 0, ruleset: 1, decisiontable: 2, rule: 3};
     readers.sort((x, y) => order[x.artifact.type] - order[y.artifact.type] || compareNatural(x.artifact.name, y.artifact.name));
     writers.sort((x, y) => order[x.artifact.type] - order[y.artifact.type] || compareNatural(x.artifact.name, y.artifact.name));
     return {writers, maybe, readers};
@@ -176,6 +176,7 @@ function xrefSvg(m, b, type) {
 
 function glyphAt(type, cx, cy, r = 4.5) {
     if (type === 'ruleflow') return svg`<polygon points=${`${cx},${cy - 5} ${cx + 4.3},${cy - 2.5} ${cx + 4.3},${cy + 2.5} ${cx},${cy + 5} ${cx - 4.3},${cy + 2.5} ${cx - 4.3},${cy - 2.5}`} style="fill: var(--rx-flow)"></polygon>`;
+    if (type === 'decisiontable') return svg`<path d=${TABLE_GLYPH} transform=${`translate(${cx - 4.5} ${cy - 4.5}) scale(.75)`} style="fill: var(--rx-table)"></path>`;
     if (type === 'ruleset') return svg`<rect x=${cx - 4.5} y=${cy - 4.5} width="9" height="9" rx="2.5" style="fill: var(--rx-ruleset)"></rect>`;
     return svg`<circle cx=${cx} cy=${cy} r=${r} style="fill: var(--rx-rule)"></circle>`;
 }

@@ -5,7 +5,7 @@
  *   #/                       overview
  *   #/problems?severity=error
  *   #/graph  #/graph?focus={id}&depth=1|2|all&selected={id}
- *   #/rule/{id}  #/ruleset/{id}  #/ruleflow/{id}?view=flowchart|outline&step=commands[1].body[0]
+ *   #/rule/{id}  #/ruleset/{id}  #/decisiontable/{id}?row=3  #/ruleflow/{id}?view=flowchart|outline&step=commands[1].body[0]
  *   #/binding/{name}
  *   #/package/{id}
  *   #/category/{path}        a category by its full path, e.g. #/category/Pricing/Loyalty
@@ -23,12 +23,12 @@
  * @typedef {object} Route
  * @property {string} name   'overview' | 'problems' | 'graph' | 'artifact' | 'binding' | 'package' | 'category' | 'beans' | 'bean' | 'missing'
  * @property {'rules'|'beans'} section   which section of the UI the route belongs to
- * @property {string} [type] 'rule' | 'ruleset' | 'ruleflow' (artifact routes)
+ * @property {string} [type] 'rule' | 'ruleset' | 'decisiontable' | 'ruleflow' (artifact routes)
  * @property {string} [id]
  * @property {Record<string, string>} query
  */
 
-const ARTIFACT_SEGMENTS = {rule: 'rule', ruleset: 'ruleset', ruleflow: 'ruleflow'};
+const ARTIFACT_SEGMENTS = {rule: 'rule', ruleset: 'ruleset', decisiontable: 'decisiontable', ruleflow: 'ruleflow'};
 
 /** @returns {Route} */
 export function parseRoute(hash) {

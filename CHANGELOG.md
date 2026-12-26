@@ -1,5 +1,61 @@
 # Change log
 
+## 1.3.0 (unreleased)
+
+- **Fixed: the editor hint for `rulii.explorer.ui.enabled` said `false`.** The page has always been
+  served once `rulii.explorer.enabled=true`, unless this property turns it off. The configuration
+  metadata now says `true`; nothing changes in what is served.
+
+Requires rulii 2.4.0 and rulii-spring 2.4.0; the Beans section needs rulii-bean-validation 1.2.0.
+
+- **The explorer without Spring Boot**, from just a `RuleRegistry`, in the new package
+  `org.rulii.explorer.web` of rulii-explorer-core, which now brings the page with it:
+  - `ExplorerHandler` answers a path with a status, headers and content, for any web server. The
+    application routes to it inside its own security. It is live: a rule registered later is there on the
+    next load of the page.
+  - `ExperimentalExplorerServer` serves it on a port of its own. **For development only**: it has no
+    login, and says so in the log at every start and on the page. It listens on this machine only unless
+    told otherwise.
+  - `ExplorerExport` writes the page and the rules to a folder for a web server to serve; the page says
+    when it was written.
+- **Decision tables have a page of their own.** They are a kind next to rules, rule sets and flows, with
+  their own colour, count and place in the sidebar, the overview, the graph, the flowcharts and the
+  search. The page shows the table: conditions on the left, results on the right, the cells in plain
+  words ("50 to under 100", "not US or CA") or, with Raw, as written. A row opens to say itself in a
+  sentence; what a row says can be searched for, and `#/decisiontable/{id}?row=3` leads to it. The
+  results of a wide table stay in view, and a long one has a filter. The demo has two.
+- **A simpler overview.** Its title is "Overview", the sentence repeating the counts is gone, and the
+  counts are in the order of the sidebar: rule flows, rule sets, decision tables, rules.
+- **Decision tables in the descriptor.** A rule set that is a decision table carries it as
+  `ruleSet.decisionTable` (descriptor version 1.2, additive): hit policy, what happens when no row matches,
+  the columns, and the rows with their cells as written and in words. Its rows are not listed as rules,
+  its inputs count as reads, and configured values in cells are kept back as those in scripts are.
+- **Fixed: a negated Java condition read as its opposite.** A rule with `isLarge.not()` said "Passes when
+  total is more than 5" where it now says "not (total is more than 5)", in words and in Raw. Conditions
+  combined in Java (`a.and(b)`, `a.or(b)`, `a.xor(b)`) read "and", "or" and "but not both", with brackets
+  where they are needed.
+- **Fixed: the overview's list of problems held those of beans**, without a name, while its count did not.
+  They are on the Beans overview.
+- **Fixed: the sidebar moved when something in it was clicked.** Clicking a flow or a rule set opened its
+  category above the list and pushed the row away. A click in the sidebar now leaves it as it is;
+  arriving from the search, a link or an address opens the category and scrolls to the entry.
+- **Fixed: a rule set without a description showed an internal text**, "ruleSet(name = …, size = …)", and
+  the missing description was not reported.
+- **Rule files are labelled by their format.** Rules, rule sets and flows declared in YAML or JSON
+  files read "YAML" and "JSON" where they would have read "XML", in captions, counts, folders and the
+  advice on a problem. The descriptor carries it as `format` (descriptor version 1.2, additive).
+- **Masked placeholders hide the default as well as the value.** `${app.password:changeme}` reads
+  `${app.password:•••}` everywhere, also with `rulii.explorer.placeholders.show-values=never`. The keys are
+  the ones that hide values: `exclude`, `additional-exclude` and the application's `SanitizingFunction`
+  beans. In code, `DescriptorBuilder.maskPlaceholders(filter)`; the usual names of secrets are masked
+  unless it is given null, also with `placeholderValues(SHOW_ALL)`.
+- **`${...}` in a Jakarta EL script is no longer listed as a configuration placeholder**: there it is the
+  language itself. The same goes for an expression in a JavaScript template literal.
+- **`Artifact` and `RuleSetDetails` have a new component each**, `format` and `decisionTable`. Code that
+  constructs one passes it (or null).
+- **rulii-explorer-core needs Spring only when it is used.** spring-expression is optional: it is there
+  for the plain English of SpEL scripts, which without it are shown as written. The starter brings it.
+
 ## 1.2.0 (2026-12-01)
 
 Requires rulii 2.3.0 and rulii-spring 2.3.0; the Beans section needs rulii-bean-validation 1.1.0.

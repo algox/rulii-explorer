@@ -3,11 +3,17 @@
  *
  */
 
-export const TYPE_ORDER = ['ruleflow', 'ruleset', 'rule'];
+export const TYPE_ORDER = ['ruleflow', 'ruleset', 'decisiontable', 'rule'];
+
+/** A count per artifact type, all zero. */
+export function zeroCounts() {
+    return {rule: 0, ruleset: 0, decisiontable: 0, ruleflow: 0, total: 0};
+}
 
 const TYPE_LABELS = {
     rule: {one: 'Rule', many: 'Rules', group: 'Rules'},
     ruleset: {one: 'Rule set', many: 'Rule sets', group: 'Rule sets'},
+    decisiontable: {one: 'Decision table', many: 'Decision tables', group: 'Decision tables'},
     ruleflow: {one: 'Rule flow', many: 'Rule flows', group: 'Rule flows'},
     binding: {one: 'Binding', many: 'Bindings', group: 'Bindings'},
     bean: {one: 'Bean', many: 'Beans', group: 'Beans'}
@@ -52,8 +58,26 @@ export function typeLabel(type, plural = false) {
     return plural ? t.many : t.one;
 }
 
+const FORMAT_LABELS = {xml: 'XML', yaml: 'YAML', json: 'JSON'};
+
+/** The rule file format of an artifact, "xml", "yaml" or "json"; null when declared in Java. Descriptors before 1.2 know XML only. */
+export function fileFormat(artifact) {
+    if (!artifact) return null;
+    return artifact.format || (artifact.kind === 'xml' || artifact.kind === 'xml-script' || artifact.source && artifact.source.type === 'xml' ? 'xml' : null);
+}
+
+export function formatLabel(format) {
+    return FORMAT_LABELS[format] || FORMAT_LABELS.xml;
+}
+
+/** The formats of several artifacts, for a folder: "YAML", or "XML, YAML" when mixed. */
+export function formatsLabel(artifacts) {
+    const formats = new Set(artifacts.map(fileFormat).filter(Boolean));
+    return Object.keys(FORMAT_LABELS).filter(f => formats.has(f)).map(formatLabel).join(', ') || FORMAT_LABELS.xml;
+}
+
 /**
- * The kind caption under a title: "XML · SpEL", "XML · JavaScript", "Validator · r:email",
+ * The kind caption under a title: "XML · SpEL", "YAML · JavaScript", "Validator · r:email",
  * "@Rule class", "Java builder · Java", "Java builder · lambda". A script rule names its language;
  * "script" only when the descriptor does not say.
  */
@@ -62,14 +86,14 @@ export function kindLabel(artifact) {
     if (artifact.type === 'rule') {
         const lang = scriptLanguage(artifact);
         switch (kind) {
-            case 'xml-script': return 'XML · ' + (lang ? lang.name : 'script');
+            case 'xml-script': return formatLabel(fileFormat(artifact)) + ' · ' + (lang ? lang.name : 'script');
             case 'predefined-validator': return 'Validator · r:' + (artifact.validation && artifact.validation.validator || 'validator');
             case 'rule-class': return '@Rule class';
             case 'java-builder': return 'Java builder' + (hasScript(artifact) ? ' · ' + (lang ? lang.name : 'script') : hasCompiled(artifact) ? ' · lambda' : '');
             default: return 'Unknown';
         }
     }
-    const base = kind === 'xml' ? 'XML' : kind === 'java-builder' ? 'Java builder' : kind === 'unknown' ? 'Unknown' : kind;
+    const base = kind === 'xml' ? formatLabel(fileFormat(artifact)) : kind === 'java-builder' ? 'Java builder' : kind === 'unknown' ? 'Unknown' : kind;
     if (artifact.type === 'ruleset' && artifact.ruleSet && artifact.ruleSet.validating) return base + ' · validating';
     return base;
 }
@@ -82,6 +106,29 @@ export function kindShort(artifact) {
 
 export function isCompiled(expression) {
     return !!expression && expression.kind === 'compiled';
+}
+
+/** Whether nothing of it can be read: compiled code, or a combination of nothing else. */
+export function isOpaque(expression) {
+    return isCompiled(expression) || (!!expression && expression.kind === 'composite' && (expression.operands || []).every(isOpaque));
+}
+
+const COMBINED = {'&&': 'and', '||': 'or', '^': 'or', andThen: 'then', andBefore: 'then', compose: 'then'};
+
+/**
+ * A combination (`a.and(b)`, `a.not()`) as the texts and expressions it reads as, in order: in words, or with the
+ * operators as written. In brackets: a combination inside another, a script with an "and" or "or" of its own, and
+ * what a "not" turns round.
+ */
+export function compositeParts(expression, raw = false) {
+    const operands = expression.operands || [];
+    const operator = expression.operator || '&&';
+    const not = operator === '!';
+    const several = o => o.kind === 'composite' ? (o.operands || []).length > 1 : isScript(o) && (not || /&&|\|\||[?^]|\b(and|or)\b/i.test(o.text));
+    const grouped = operands.map(o => several(o) ? ['(', o, ')'] : [o]);
+    if (not) return [raw ? '!' : 'not', ...grouped.flat()];
+    const parts = grouped.flatMap((g, i) => i ? [raw ? operator : COMBINED[operator] || operator, ...g] : g);
+    return operator === '^' && !raw ? [...parts, 'but not both'] : parts;
 }
 
 export function isScript(expression) {
@@ -109,6 +156,12 @@ export function expressionsOf(artifact) {
         add('finalizer', 'Finalizer', s.finalizer);
         add('resultExtractor', 'Result', s.resultExtractor);
         add('errorHandler', 'On error', s.errorHandler);
+        if (s.decisionTable) {
+            const t = s.decisionTable;
+            for (const c of t.inputs) add('input', columnLabel(c.name), c.expression);
+            for (const r of t.rows) for (const c of [...r.inputs, ...r.outputs]) add('cell', 'Row ' + r.number, c.expression);
+            for (const c of t.outputs) if (c.defaultCell) add('cell', 'Otherwise', c.defaultCell.expression);
+        }
     }
     if (artifact.ruleFlow) {
         const f = artifact.ruleFlow;
@@ -126,8 +179,31 @@ export function expressionsOf(artifact) {
     return out;
 }
 
+/** A decision table column as a reader says it: "customerTier" is "customer tier". */
+export function columnLabel(name) {
+    return identifierWords(name).join(' ') || name;
+}
+
+const TYPE_WORDS = {
+    String: 'text', Character: 'text', char: 'text', Boolean: 'yes or no', boolean: 'yes or no',
+    Integer: 'whole number', int: 'whole number', Long: 'whole number', long: 'whole number', Short: 'whole number', short: 'whole number', Byte: 'whole number', byte: 'whole number', BigInteger: 'whole number',
+    BigDecimal: 'number', Double: 'number', double: 'number', Float: 'number', float: 'number', Number: 'number',
+    LocalDate: 'date', Date: 'date', LocalDateTime: 'date and time', Instant: 'date and time', ZonedDateTime: 'date and time', OffsetDateTime: 'date and time', LocalTime: 'time', Duration: 'length of time'
+};
+
+/** A Java type as a reader says it: "java.math.BigDecimal" is "number"; a type of the application's own keeps its short name. */
+export function typeWords(type) {
+    const name = String(type || '').split('.').pop();
+    return TYPE_WORDS[name] || name;
+}
+
 export function hasScript(artifact) {
     return expressionsOf(artifact).some(e => isScript(e.expression));
+}
+
+/** Whether the application has decision tables; without any, nothing on the page offers them. */
+export function hasTables(descriptor) {
+    return descriptor.artifacts.some(a => a.type === 'decisiontable');
 }
 
 export function hasCompiled(artifact) {
@@ -244,8 +320,13 @@ export function plainText(expression) {
         return expression.plain.tokens.map(t => tokenText(t, expression.placeholders)).join(' ').replace(/\s+([,.)])/g, '$1');
     }
     if (expression.kind === 'compiled') return expression.signature || 'compiled code';
-    if (expression.kind === 'composite') return (expression.operands || []).map(plainText).join(' ' + (expression.operator || 'and') + ' ');
+    if (expression.kind === 'composite') return joinParts(compositeParts(expression).map(p => typeof p === 'string' ? p : plainText(p)));
     return expression.text || '';
+}
+
+/** Texts with a space between them, but none inside a bracket or after "!". */
+export function joinParts(texts) {
+    return texts.join(' ').replace(/([(!]) /g, '$1').replace(/ \)/g, ')');
 }
 
 /**
