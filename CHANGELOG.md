@@ -34,6 +34,8 @@ Requires rulii 2.4.0 and rulii-spring 2.4.0; the Beans section needs rulii-bean-
   total is more than 5" where it now says "not (total is more than 5)", in words and in Raw. Conditions
   combined in Java (`a.and(b)`, `a.or(b)`, `a.xor(b)`) read "and", "or" and "but not both", with brackets
   where they are needed.
+- **The language beside "What it checks" says what it is of.** A rule in an XML file with expressions in Java
+  read just "Java"; it now reads "Expressions in Java", and the Source card's "Language" is "Expressions".
 - **Fixed: the overview's list of problems held those of beans**, without a name, while its count did not.
   They are on the Beans overview.
 - **Fixed: the sidebar moved when something in it was clicked.** Clicking a flow or a rule set opened its

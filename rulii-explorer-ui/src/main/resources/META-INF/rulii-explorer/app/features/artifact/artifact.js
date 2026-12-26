@@ -181,13 +181,13 @@ function glyphAt(type, cx, cy) {
     return svg`<circle cx=${cx} cy=${cy} r="5" style="fill: var(--rx-rule)"></circle>`;
 }
 
-/** "Source": where it is defined, its language, package and class. */
+/** "Source": where it is defined, the language of its expressions, package and class. */
 export function sourceCard(a, index) {
     const text = sourceText(a.source);
     const lang = scriptLanguage(a);
     const rows = [];
     if (text) rows.push(html`<span class="rx-k">Defined in</span><span class="rx-v" style="flex-wrap: nowrap"><span class="rx-mono rx-ellipsis" title=${text}>${text}</span>${copyButton(text, 'Copy source location')}</span>`);
-    if (lang) rows.push(html`<span class="rx-k">Language</span><span class="rx-v">${lang.long} <span class="rx-mono rx-muted">${lang.codes.join(', ')}</span></span>`);
+    if (lang) rows.push(html`<span class="rx-k">Expressions</span><span class="rx-v">${lang.long} <span class="rx-mono rx-muted">${lang.codes.join(', ')}</span></span>`);
     if (a.packageId) rows.push(html`<span class="rx-k">Package</span><span class="rx-v"><a class="rx-mono" href=${routes.package(a.packageId)}>${a.packageId}</a></span>`);
     if (a.className || (a.source && a.source.className && a.source.className !== text)) rows.push(html`<span class="rx-k">Class</span><span class="rx-v"><span class="rx-mono rx-ellipsis" title=${a.className || a.source.className}>${a.className || a.source.className}</span></span>`);
     if (a.source && a.source.methodName) rows.push(html`<span class="rx-k">Method</span><span class="rx-v"><span class="rx-mono">${a.source.methodName}()</span></span>`);

@@ -32,6 +32,9 @@ guide covers using the screens. Press `?` on any screen for the short version.
   result; "declared" is a type the application stated on the builder or in XML, "derived" one read
   off its result extractor, and "unknown type" means the extractor is a script or a generic lambda
   and said nothing.
+- **A decision table**: the table itself, conditions on the left and results on the right. The cells are
+  in plain words ("50 to under 100", "not US or CA") or, with Raw, as written. Open a row to read it as a
+  sentence; a long table has a filter. The search finds what a row says.
 - **A rule flow**: a flowchart, an outline (the same steps as text) and a link to the graph.
   Clicking a step opens its panel on the right; the selection is shared between the two views.
 - **The dependency graph**: focused on one artifact and everything one, two or any number of
@@ -46,6 +49,14 @@ guide covers using the screens. Press `?` on any screen for the short version.
   behind them. See "Beans" below.
 
 Hovering any artifact link shows a card with its type, kind and summary.
+
+## Decision tables
+
+![A decision table](guide/decisiontable.png)
+
+The conditions are on the left and the results on the right, a row for each case. The Plain / Raw switch
+changes the cells between words and what was written. Click a row to open it; its address
+(`#/decisiontable/shippingFee?row=3`) can be shared. The results of a wide table stay in view.
 
 ## Rule flows
 
@@ -128,7 +139,7 @@ organises itself around that instead of around packages and class names:
   artifacts with that tag, `in:Pricing` only those in that category and the ones below it (a
   level prefix works: `in:loyal`), and both combine with ordinary words.
 
-Declaring them, in XML:
+Declaring them, in XML (in YAML they are `category` and `tags`, and `defaults` for the file):
 
 ```xml
 <r:defaults category="Pricing" tags="pricing"/>          <!-- for every artifact in this file -->
@@ -336,7 +347,7 @@ categories are adopted.
 
 ## Vocabulary
 
-- **Artifact**: a rule, rule set or rule flow. The glyphs are a circle (rule), a rounded square
+- **Artifact**: a rule, rule set, decision table or rule flow. The glyphs are a circle (rule), a rounded square
   (rule set) and a hexagon (rule flow); a dashed circle is an artifact that could not be
   described.
 - **Registry name** and **name**: the registry name is how rulii, and every lookup, finds an
@@ -348,7 +359,7 @@ categories are adopted.
   or `XML · Java` is an XML rule with an expression in that language, `@Rule class` a Java class,
   `Validator · r:email` a predefined validator, `Java builder · SpEL` (or another language) a rule
   built in Java code with an expression, `Java builder · lambda` one with compiled code. The
-  language also sits beside the Plain / Raw toggle on the rule page, and a small `js` or `java`
+  language also sits beside the Plain / Raw toggle on the rule page ("Expressions in Java"), and a small `js` or `java`
   tag marks rules that are not SpEL in the sidebar and the search, since SpEL is rulii's default.
   A rule whose expressions use different languages says `mixed`.
 - **Category** and **tags**: where an artifact belongs (one, hierarchical with `/`) and what it
@@ -405,7 +416,7 @@ categories are adopted.
 - **The application didn't answer**: it may be starting, stopped, or behind a proxy.
 - **This descriptor is newer than the explorer**: upgrade the explorer to match the application.
 - **No rules yet**: the registry is empty. Rules appear as soon as the application defines some;
-  with XML, check that `@RuleScan(xmlLocations = …)` points at the files.
+  with rule files, check that `@RuleScan(xmlLocations = …)` or `yamlLocations` points at them.
 - **Nothing here**: the address names an artifact that no longer exists under that id.
 
 When the descriptor comes from another address, the messages name that address instead:
@@ -427,7 +438,8 @@ When the descriptor comes from another address, the messages name that address i
 Everything the explorer shows is in one document at `/actuator/rulii`, following the schema
 shipped in `rulii-explorer-core` as `rulii-descriptor-1.schema.json`. It is stable in order and
 free of timestamps, so two versions can be diffed. The README shows how to write it from a test so
-that a review sees exactly which rules changed between releases. With beans described the
-document is version 1.1 and adds a `beans` array, every bean with its members, constraints, the
+that a review sees exactly which rules changed between releases. The document is
+version 1.2, which added decision tables and the format of rule files. With beans described it
+adds a `beans` array, every bean with its members, constraints, the
 rules behind them and its references; a reader of 1.0 can ignore it.
 

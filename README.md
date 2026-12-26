@@ -6,12 +6,24 @@
 ![Build](https://github.com/algox/rulii-explorer/actions/workflows/maven.yml/badge.svg)
 [![codecov](https://codecov.io/gh/algox/rulii-explorer/branch/develop/graph/badge.svg)](https://codecov.io/gh/algox/rulii-explorer)
 
-Browse, search and visualise the rules, rule sets and rule flows of a running
+Browse, search and visualise the rules, rule sets, decision tables and rule flows of a running
 [rulii](https://www.rulii.org) application. The explorer reads the live rule registry, describes
 every artifact in plain English, draws the dependencies and the flowcharts, and points out what
 is likely to fail. It is read-only, built for developers and for the people who own the rules.
 
-## What's new in 1.2.0
+## What's new in 1.3.0
+
+- **Decision tables have a page of their own**: the table with its cells in plain words or as written, and
+  a row that opens to say itself in a sentence.
+- **No Spring Boot needed**: route to an `ExplorerHandler` from any web server, start it on a port of its
+  own while you develop, or export it to a folder. See [Without Spring Boot](#without-spring-boot).
+- **Fixed: a negated Java condition read as its opposite.** `isLarge.not()` now says "not (...)", and
+  conditions combined in Java read "and", "or" and "but not both".
+- **Rules in YAML and JSON files** are labelled as such.
+- **The default of a secret is hidden too**: `${app.password:changeme}` reads `${app.password:•••}`.
+- Requires rulii 2.4.0 and rulii-spring 2.4.0; the Beans section needs rulii-bean-validation 1.2.0.
+
+## What was new in 1.2.0
 
 - **Fixed: an application on WebFlux without Spring MVC did not start** with the explorer's page on. In
   1.0.0 and 1.1.0, `rulii.explorer.ui.enabled=false` avoids it.
@@ -95,6 +107,8 @@ mvn -pl rulii-explorer-demo spring-boot:run
   settings; compiled rules say honestly that their logic cannot be read and show the signature.
   SpEL, JavaScript and Java (Janino) expressions all read as sentences; anything the explorer
   cannot phrase is shown as written.
+- **Decision tables**: conditions on the left, results on the right, in plain words or as written, with a
+  filter for long ones.
 - **Rule flows** as a flowchart (decisions, loops, scopes, an async lane, exception handlers) and as
   an outline, the text equivalent. Clicking a step shows what it runs. Rule sets and flows say what
   they take and what they return, and whether the result type was declared, derived or is unknown
@@ -117,7 +131,8 @@ mvn -pl rulii-explorer-demo spring-boot:run
   unless you choose. Press `?` for the keyboard, the addresses and the flowchart legend;
   [GUIDE.md](GUIDE.md) is the full guide, with a reference for every problem the checks report.
 
-Configuration placeholders such as `${order.minTotal:100}` are shown as written, with their default.
+Configuration placeholders such as `${order.minTotal:100}` are shown as written, with their default,
+unless the key looks like that of a secret; then the default is hidden as well.
 By default the value the application resolved is never shown. An application can opt in with
 `rulii.explorer.placeholders.show-values=always`: the explorer then shows, next to each placeholder,
 the value the script compiled with, read from the running application rather than looked up again.
@@ -173,6 +188,25 @@ artifact.
 Context paths, a custom `management.endpoints.web.base-path` and a separate `management.server.port`
 are all respected; with a separate management port the UI is served there too, next to the endpoint.
 Spring MVC and WebFlux are both supported.
+
+## Without Spring Boot
+
+`rulii-explorer-core` needs only a `RuleRegistry`, and brings the page with it:
+
+```java
+ExplorerHandler explorer = ExplorerHandler.of(registry)
+        .path("/rules")
+        .describe(d -> d.applicationName("shipping"))
+        .build();
+
+ExplorerResponse answer = explorer.handle(request.getPath(), request.getHeader("If-None-Match"));
+```
+
+Your server writes the answer's status, headers and body, inside your own security: the handler has no login.
+`ExperimentalExplorerServer.start(explorer, 8090)` serves it on a port of its own, for development only, and
+`ExplorerExport.write(explorer, folder)` writes it as files. Examples:
+[explorer-servlet](https://github.com/algox/rulii-samples/tree/develop/explorer-servlet) and
+[explorer-quarkus](https://github.com/algox/rulii-samples/tree/develop/explorer-quarkus).
 
 ## Security
 

@@ -42,14 +42,15 @@ export function tagChips(artifact) {
 }
 
 /**
- * The script language as a tag: the name ("JavaScript") with `full`, else the code ("js").
+ * The script language as a tag: "Expressions in JavaScript" with `full`, else the code ("js"). It is the language of the
+ * expressions, which says nothing about the file the rule is declared in: an XML rule may have expressions in Java.
  * `nonDefaultOnly` leaves SpEL, rulii's default, untagged, for dense rows; `small` is the row size.
  */
 export function languageTag(artifact, options = {}) {
     const lang = scriptLanguage(artifact);
     if (!lang) return nothing;
     if (options.nonDefaultOnly && lang.code === 'el') return nothing;
-    return html`<span class=${'rx-lang-tag' + (options.small ? ' rx-lang-tag-sm' : '')} title=${'Written in ' + lang.long}>${options.full ? lang.name : lang.code}</span>`;
+    return html`<span class=${'rx-lang-tag' + (options.small ? ' rx-lang-tag-sm' : '')} title=${'Its expressions are written in ' + lang.long}>${options.full ? 'Expressions in ' + (lang.codes.length > 1 ? lang.long : lang.name) : lang.code}</span>`;
 }
 
 export function sourceInline(artifact) {

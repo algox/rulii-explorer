@@ -312,7 +312,7 @@ a.rx-chip:hover { background: var(--rx-selected); }
 .rx-kind { font-size: 12.5px; color: var(--rx-ink-3); }
 .rx-kind .rx-mono { font-size: 12px; font-weight: 500; }
 
-/* The script language: "JavaScript" beside the Plain / Raw toggle; "js" / "java" in dense rows, where SpEL (the default) is not tagged. */
+/* The script language: "Expressions in JavaScript" beside the Plain / Raw toggle; "js" / "java" in dense rows, where SpEL (the default) is not tagged. */
 .rx-lang-tag {
   display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
   font: var(--rx-weight-medium) 11.5px var(--rx-font-code); color: var(--rx-ink-2);

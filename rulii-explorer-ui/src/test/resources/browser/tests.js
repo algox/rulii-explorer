@@ -14,6 +14,7 @@ import {artifactSummary, bindingSummary, boundResultType, commandParts, problems
 import {columnLabel, durationText, formatsLabel, kindLabel, kindShort, scriptLanguage, languageName, originWords, plainText, resultCaption, resultOf, shortType, sourceText, typeWords, identifierWords, compareNatural} from '/rulii-explorer/app/descriptor/format.js';
 import {plainTokens, rawCode, highlightCode, mark} from '/rulii-explorer/app/components/expression.js';
 import {cell} from '/rulii-explorer/app/features/artifact/decisiontable.js';
+import {languageTag} from '/rulii-explorer/app/components/common.js';
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -322,6 +323,15 @@ test('script languages: one, none, mixed', () => {
     eq(kindLabel({type: 'rule', kind: 'xml-script', rule: {given: {kind: 'script', text: 'true'}}}), 'XML · SpEL', 'no language code means SpEL, rulii’s default');
     eq(languageName('java', true), 'Java (Janino)');
     eq(languageName('groovy'), 'groovy');
+});
+
+test('the language beside a rule is that of its expressions', () => {
+    const tag = (artifact, options) => { const el = rendered(languageTag(artifact, options)).querySelector('.rx-lang-tag'); return el && [el.textContent, el.title]; };
+    const xml = (...languages) => ({type: 'rule', kind: 'xml-script', rule: {given: {kind: 'script', language: languages[0], text: 'true'}, then: languages.slice(1).map(language => ({kind: 'script', language, text: 'x'}))}});
+    eq(tag(xml('java'), {full: true}), ['Expressions in Java', 'Its expressions are written in Java (Janino)'], 'a rule in an XML file, its expressions in Java');
+    eq(tag(xml('el', 'js'), {full: true}), ['Expressions in SpEL and JavaScript', 'Its expressions are written in SpEL and JavaScript']);
+    eq(tag(xml('java'), {small: true}), ['java', 'Its expressions are written in Java (Janino)'], 'dense rows keep the code');
+    eq(tag(index.byId.get('fraudScoreRule'), {full: true}), null, 'compiled code has none');
 });
 
 test('format helpers', () => {
