@@ -2,8 +2,8 @@
   "descriptorVersion": "1.2",
   "application": {
     "name": "order-service",
-    "ruliiVersion": "2.4.0-SNAPSHOT",
-    "explorerVersion": "1.3.0-SNAPSHOT",
+    "ruliiVersion": "2.4.0",
+    "explorerVersion": "1.3.0",
     "placeholderValues": true
   },
   "packages": [

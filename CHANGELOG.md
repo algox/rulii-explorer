@@ -1,6 +1,6 @@
 # Change log
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-26)
 
 - **Fixed: the editor hint for `rulii.explorer.ui.enabled` said `false`.** The page has always been
   served once `rulii.explorer.enabled=true`, unless this property turns it off. The configuration
